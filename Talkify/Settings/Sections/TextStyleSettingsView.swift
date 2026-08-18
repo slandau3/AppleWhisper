@@ -67,13 +67,13 @@ struct TextStyleSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
               HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundStyle(isSelected ? SettingsTheme.accent : .secondary)
-                Text(profile.displayName).font(.system(size: 13, weight: .semibold, design: .rounded))
+                Text(profile.displayName).font(.system(size: 13, weight: .semibold))
                 Spacer()
                 if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(SettingsTheme.accent).font(.system(size: 13)) }
               }
-              Text(profile.description).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              Text(profile.description).font(.system(size: 11, weight: .regular)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
               Text("\"\(example)\"")
-                .font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.88))
+                .font(.system(size: 11, weight: .regular, design: .monospaced)).foregroundStyle(.white.opacity(0.88))
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .lineLimit(2)

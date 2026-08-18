@@ -615,13 +615,13 @@ private struct InsightsCardModifier: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .padding(18)
-      .background(SettingsTheme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .padding(12)
+      .background(SettingsTheme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
           .stroke(
-            .white.opacity(contrast == .increased ? 0.22 : 0.09),
-            lineWidth: 1
+            .white.opacity(contrast == .increased ? 0.18 : 0.07),
+            lineWidth: 0.5
           )
       }
   }
