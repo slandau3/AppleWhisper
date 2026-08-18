@@ -39,6 +39,29 @@ struct HUDMetricsTests {
     #expect(HUDMetrics.minimumScale(for: .glow, reduceMotion: false) == 0.2)
     #expect(HUDMetrics.minimumScale(for: .waveform, reduceMotion: true) == 0.4)
   }
+
+  /// The collapsed radius is the notch-hugging value from NotchDrop and does
+  /// not scale: the housing band never scales with HUD size.
+  @Test func collapsedCornerRadiusIsFixedAtEight() {
+    #expect(HUDMetrics.collapsedCornerRadius == 8)
+    #expect(HUDMetrics(scale: 0.2).surfaceCornerRadius(isCollapsedIntoHousing: true) == 8)
+    #expect(HUDMetrics.standard.surfaceCornerRadius(isCollapsedIntoHousing: true) == 8)
+  }
+
+  /// The revealed silhouette rounds by the same radius every content layer
+  /// uses: the shell, the edge glow, and the particle clip all read
+  /// `bottomCornerRadius`, so the surface must too. A silhouette hard-coded on
+  /// its own (the 24px pill) diverged from them at every scale but one.
+  @Test func revealedSurfaceRadiusTracksTheSharedBottomCornerRadius() {
+    for scale: CGFloat in [0.2, 0.4, 0.8, 1] {
+      let metrics = HUDMetrics(scale: scale)
+      #expect(
+        metrics.surfaceCornerRadius(isCollapsedIntoHousing: false)
+          == metrics.bottomCornerRadius
+      )
+      #expect(metrics.bottomCornerRadius == 20 * scale)
+    }
+  }
 }
 
 /// The smallest HUD each display can show. The picked size applies everywhere

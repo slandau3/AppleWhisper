@@ -58,10 +58,12 @@ struct HUDSurface<Content: View, Overlays: View>: View {
     )
   }
 
-  /// Collapsed into the housing, the corners are nearly square (NotchDrop:
-  /// 8 closed, 32 open). Tahoe glass wants 24px pill when revealed.
+  /// Collapsed into the housing, the corners are nearly square; open, the
+  /// silhouette takes the same radius every layer drawn against it uses
+  /// (`HUDMetrics.surfaceCornerRadius`), so no content can poke past the
+  /// shape at any HUD size.
   private var cornerRadius: CGFloat {
-    isCollapsedIntoHousing ? 8 : 24
+    metrics.surfaceCornerRadius(isCollapsedIntoHousing: isCollapsedIntoHousing)
   }
 
   private var isCollapsedIntoHousing: Bool {
@@ -172,6 +174,13 @@ struct HUDSurface<Content: View, Overlays: View>: View {
     }
   }
 
+  /// The Tahoe glass fill, shared by the housing and the fillets so the flare
+  /// can never read as a solid patch against a translucent shape.
+  private var housingFill: some View {
+    Color.black.opacity(0.72)
+      .background(.ultraThinMaterial)
+  }
+
   /// The ripple sits between the clip and the shadow: it displaces the
   /// housing's pixels, and the shadow outside the effect stays still instead of
   /// shimmering with the wave.
@@ -182,8 +191,7 @@ struct HUDSurface<Content: View, Overlays: View>: View {
       y: HUDNotchGeometry.closedSize(for: screen).height
     )
     let ripplePlays = !reduceMotion && rippleEnabled
-    return Color.black.opacity(0.72)
-      .background(.ultraThinMaterial, in: housingShape)
+    return housingFill
       .clipShape(housingShape)
       .overlay(housingShape.stroke(Color.white.opacity(0.12), lineWidth: 0.5))
       .keyframeAnimator(
@@ -212,7 +220,7 @@ struct HUDSurface<Content: View, Overlays: View>: View {
   @ViewBuilder
   private func fillet(_ side: HorizontalEdge) -> some View {
     if filletSize > 0 {
-      Color.black
+      housingFill
         .frame(width: filletSize, height: filletSize)
         .clipShape(NotchFilletShape(side: side))
         .offset(x: side == .leading ? -filletSize : filletSize)

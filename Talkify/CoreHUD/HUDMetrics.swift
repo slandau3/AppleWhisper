@@ -69,4 +69,17 @@ struct HUDMetrics: Equatable {
   var waveBandHeight: CGFloat { 64 * scale }
 
   var bottomCornerRadius: CGFloat { 20 * scale }
+
+  /// The bottom-corner radius while the shape is collapsed into the housing
+  /// (Drop Transcription closed): nearly square so the black reads as the
+  /// notch itself. NotchDrop's number, unscaled — the housing never scales.
+  static let collapsedCornerRadius: CGFloat = 8
+
+  /// The one radius the surface silhouette and everything drawn against it
+  /// share. Keeping both branches in one place is what keeps the content
+  /// layers from poking past the shape: a silhouette hard-coded on its own
+  /// diverged from the shell at every scale but one.
+  func surfaceCornerRadius(isCollapsedIntoHousing: Bool) -> CGFloat {
+    isCollapsedIntoHousing ? Self.collapsedCornerRadius : bottomCornerRadius
+  }
 }
