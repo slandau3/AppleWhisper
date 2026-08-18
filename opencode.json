@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "skill": {
+      "*": "ask",
+      "macos-build": "allow",
+      "macos-patterns": "allow"
+    },
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "xcodebuild -project AppleWispr.xcodeproj -list*": "allow",
+      "xcodebuild -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug build*": "allow",
+      "xcodebuild build -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug -destination*": "allow",
+      "xcodebuild test -project AppleWispr.xcodeproj -scheme AppleWispr -destination*": "allow",
+      "killall *": "deny",
+      "pkill *": "deny",
+      "codesign *": "deny",
+      "tccutil *": "deny",
+      "open *": "deny",
+      "rm *": "deny"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 # Design system
 
-Source of truth: `Talkify/Settings/Components/SettingsTheme.swift`,
-`Talkify/Dictation/HUD/Visuals/HUDVisualTokens.swift`, and the views themselves. Talkify
+Source of truth: `AppleWispr/Settings/Components/SettingsTheme.swift`,
+`AppleWispr/Dictation/HUD/Visuals/HUDVisualTokens.swift`, and the views themselves. AppleWispr
 has no central token file beyond those two — most values live at their point
 of use, so this document collects them.
 

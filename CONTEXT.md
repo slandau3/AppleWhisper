@@ -1,21 +1,21 @@
-# Talkify
+# AppleWispr
 
-Talkify is a native macOS speech utility focused on immediate spoken interaction with applications and live audio.
+AppleWispr is a native macOS speech utility focused on immediate spoken interaction with applications and live audio.
 
-Talkify targets macOS 26 on Apple Silicon. It does not ship an Intel executable.
-Talkify is a menu-bar-only app with no persistent Dock icon.
-Talkify offers a disabled-by-default “Launch at Login” setting through `SMAppService`.
+AppleWispr targets macOS 26 on Apple Silicon. It does not ship an Intel executable.
+AppleWispr is a menu-bar-only app with no persistent Dock icon.
+AppleWispr offers a disabled-by-default “Launch at Login” setting through `SMAppService`.
 
 The first implementation milestone contains only **Direct Dictation**. Other features remain deferred until its latency benchmark passes.
 
 ## Architecture
 
-- Talkify builds from a committed Xcode project (`Talkify.xcodeproj`) without Tuist or any project generation
+- AppleWispr builds from a committed Xcode project (`AppleWispr.xcodeproj`) without Tuist or any project generation
 - AppKit is the application shell: lifecycle, menu bar status item, and non-activating panels such as the HUD
 - SwiftUI renders windowed UI such as settings and onboarding, hosted inside the AppKit shell
-- Talkify uses Swift 6 with complete strict concurrency
-- Talkify uses Apple frameworks only, with one exception: Sparkle, for updating itself
-- Sparkle is the single third-party dependency and is confined to `Talkify/Updates/`; nothing else imports it, and speech, insertion, and the HUD stay pure Apple frameworks
+- AppleWispr uses Swift 6 with complete strict concurrency
+- AppleWispr uses Apple frameworks only, with one exception: Sparkle, for updating itself
+- Sparkle is the single third-party dependency and is confined to `AppleWispr/Updates/`; nothing else imports it, and speech, insertion, and the HUD stay pure Apple frameworks
 
 ## Language
 
@@ -49,7 +49,7 @@ _Avoid_: Live Captions
 
 **Speech Model**:
 An Apple-managed, on-device language asset used by the Speech framework.
-_Avoid_: Bundled model, Talkify model, Whisper model
+_Avoid_: Bundled model, AppleWispr model, Whisper model
 
 **Read Aloud**:
 Speaking the focused application's selected text out loud with an Apple system voice.
@@ -140,7 +140,7 @@ _Avoid_: Transcript history, cloud analytics
 - `AppSettings` is the only persisted source of truth for preferences; the Dictation controller creates Dictation session settings for the HUD at session start
 - Future Settings sections are registered in code with stable typed IDs, group metadata, backing behavior, and tests; remote or plugin-defined sections are out of scope
 - Appearance shows the live preview first, then the Voice visual and Motion and layout groups
-- The Talkify Settings window is dark-only; system accessibility settings still override contrast and motion treatment
+- The AppleWispr Settings window is dark-only; system accessibility settings still override contrast and motion treatment
 - Settings follows Reduce Motion and Increase Contrast without adding duplicate app-level toggles; VoiceOver labels are deferred
 - Future user-controlled visual options belong to a separate Customization section, not the system accessibility boundary
 - Customization is a provisional section name and may change before that section ships; it is not shown in the first Settings menu
@@ -159,14 +159,14 @@ _Avoid_: Transcript history, cloud analytics
 - Settings uses normal window level; it activates when opened but does not stay above other applications
 - The fixed Settings surface can be moved by dragging its header; controls and content remain non-draggable
 - Settings closes with a top-left `xmark` control or Escape; VoiceOver labels are deferred for this milestone
-- Settings controls use native SwiftUI Pickers, Toggles, Sliders, and Buttons with Talkify's dark styling
+- Settings controls use native SwiftUI Pickers, Toggles, Sliders, and Buttons with AppleWispr's dark styling
 - A Settings preference uses a slider only when it has no natural set of named choices; a slider still steps, so every stored value can be picked again
 - Voice visual uses a trailing menu picker so the control scales when more visual styles are added
 - Related Settings rows share rounded cards with subtle separators instead of separate floating cards
 - The modal uses a near-black surface with restrained material highlights and borders; desktop content is not visible through it
 - Settings does not add a full-screen dimming window; the modal surface establishes focus with its own contrast and shadow
-- Settings remains open when Talkify loses focus and returns when the user selects it again
-- Talkify owns one Settings surface; reopening activates the existing window instead of creating a duplicate
+- Settings remains open when AppleWispr loses focus and returns when the user selects it again
+- AppleWispr owns one Settings surface; reopening activates the existing window instead of creating a duplicate
 - Settings section changes use a short crossfade or no transition, and Reduce Motion removes the transition
 - The Settings sidebar stays fixed while the selected section's content pane scrolls
 - Appearance controls are conditional: Waveform settings belong to Waveform, and Glow settings belong to Edge Glow; hidden values remain persisted
@@ -177,18 +177,18 @@ _Avoid_: Transcript history, cloud analytics
 - Version 1 inserts raw finalized text without filler-word or AI cleanup
 - Text cleanup is a later feature and must not affect the first implementation
 - A **Dictation Language** is bound to a **Dictation Trigger**; a second language means a second trigger key, never automatic detection
-- Talkify never detects the spoken language: Apple Speech transcribes one language per session, and a wrong guess returns confident nonsense instead of an error
+- AppleWispr never detects the spoken language: Apple Speech transcribes one language per session, and a wrong guess returns confident nonsense instead of an error
 - Every bound **Dictation Language** stays prewarmed and reserved, so either trigger answers as fast as the other
 - A session runs in the language of the key that started it, and the other trigger is inert until that session ends
 - The HUD shows a language tag only while a second **Dictation Language** is configured
 - Speech models use Apple's `lingering` retention policy
-- Talkify prepares the selected speech model shortly after launch
-- Talkify does not bundle or train speech models
+- AppleWispr prepares the selected speech model shortly after launch
+- AppleWispr does not bundle or train speech models
 - Onboarding installs the Apple-managed language asset only when it is missing and waits for completion
-- Talkify uses Apple Speech exclusively and has no Whisper fallback
+- AppleWispr uses Apple Speech exclusively and has no Whisper fallback
 - Language selectors show only locales supported by Apple Speech
 - Version 1 uses the current macOS default microphone
-- Talkify follows system input-device changes between sessions; a device change during an active session may end that session
+- AppleWispr follows system input-device changes between sessions; a device change during an active session may end that session
 - Version 1 has no microphone device picker
 - Onboarding requests microphone, speech recognition, and Accessibility permissions
 - **Live Captions** requests system-audio permission only when first used
@@ -198,16 +198,16 @@ _Avoid_: Transcript history, cloud analytics
 - Once speech has arrived, the session stays open until the user ends or cancels it
 - **Direct Dictation** ends by inserting text into the previously focused control
 - **Direct Dictation** inserts through clipboard paste after Accessibility validates the original target
-- If an app exposes no focused element, Talkify captures and later validates the frontmost application instead
-- Talkify sends the paste event globally only after the captured focus boundary passes validation
+- If an app exposes no focused element, AppleWispr captures and later validates the frontmost application instead
+- AppleWispr sends the paste event globally only after the captured focus boundary passes validation
 - Clipboard insertion obtains a complete snapshot within one 600-millisecond acquisition deadline, with one reread permitted if the pasteboard changes during capture
-- If a clipboard read is already active, remains blocked at the deadline, or changes during both permitted reads, Talkify leaves the clipboard and target untouched and reports that insertion failed
-- If a completed clipboard snapshot fails or omits an advertised representation, Talkify places finalized text on the clipboard for manual paste
-- After a successful paste, Talkify restores the accepted snapshot after a short delay only if the pasteboard change count still matches Talkify's write
-- If the original text target disappears, Talkify places finalized text on the clipboard without showing a message
+- If a clipboard read is already active, remains blocked at the deadline, or changes during both permitted reads, AppleWispr leaves the clipboard and target untouched and reports that insertion failed
+- If a completed clipboard snapshot fails or omits an advertised representation, AppleWispr places finalized text on the clipboard for manual paste
+- After a successful paste, AppleWispr restores the accepted snapshot after a short delay only if the pasteboard change count still matches AppleWispr's write
+- If the original text target disappears, AppleWispr places finalized text on the clipboard without showing a message
 - Early versions persist no audio, recognized text, captions, or transcript history
-- A **Drop Transcription** writes a transcript file because the user asked for one; Talkify keeps no copy of it and no record that it happened
-- Talkify persists application settings and aggregate **Direct Dictation** usage; macOS manages permission state
+- A **Drop Transcription** writes a transcript file because the user asked for one; AppleWispr keeps no copy of it and no record that it happened
+- AppleWispr persists application settings and aggregate **Direct Dictation** usage; macOS manages permission state
 - **Insights** stores only the local calendar day, word count, speaking duration, and completed-session count
 - **Insights** never stores recognized text or target application identifiers
 - A completed **Direct Dictation** session with nonempty inserted text updates **Insights**
@@ -233,33 +233,33 @@ _Avoid_: Transcript history, cloud analytics
 - A binding lights both sides of every modifier it requires, because either one satisfies it
 - Arming a row makes the drawn keyboard live: clicking a modifier holds it for the combination and clicking it again lets it go, so a mis-click is undoable; clicking anything else finishes the binding, and a row with only modifiers picked offers a control to use them as they are
 - The keyboard's border lights in the accent while a row is armed, because nothing else on screen says the drawing has become something that can be clicked
-- Clicking is a second way to assign, not a replacement for pressing: it is the only way to assign a combination the recorder cannot capture, because the system or another application swallows it before Talkify sees it
+- Clicking is a second way to assign, not a replacement for pressing: it is the only way to assign a combination the recorder cannot capture, because the system or another application swallows it before AppleWispr sees it
 - Each binding is a row whose keys are drawn as one cap per physical key on the leading edge, modifiers first in the order macOS writes them, and whose description names those keys in the sentence that says what they do
 - The whole row is the recorder: clicking anywhere in it arms, and while armed the caps collapse to one placeholder and the description says what to press
 - A non-modifier Dictation Trigger key is swallowed while bound: press starts the hold gesture, release ends it, and autorepeat is ignored
 - While a key recorder is armed, global trigger handling pauses so the rebind keystroke cannot start a session
 - The status menu shows the current bindings (a badge for the trigger, a key equivalent for Read Aloud where representable) and updates immediately when Settings changes them
-- Talkify swallows the configured Read Aloud shortcut so the system speak-selection never double-fires; plain Escape remains the dictation cancel, captured only mid-session
+- AppleWispr swallows the configured Read Aloud shortcut so the system speak-selection never double-fires; plain Escape remains the dictation cancel, captured only mid-session
 - The Read Aloud shortcut is ignored while Direct Dictation is active — speech playback would feed the recognizer its own audio
 - The Read Aloud voice is a Settings pick listing only enhanced, premium, and authorized Personal voices, with the system default voice otherwise
-- Talkify cannot download synthesis voices (no public API); the Read Aloud section deep-links System Settings and the voice list refreshes live when a download finishes
+- AppleWispr cannot download synthesis voices (no public API); the Read Aloud section deep-links System Settings and the voice list refreshes live when a download finishes
 - Personal Voice requires the user's authorization, requested from the Read Aloud section; it is personal, non-commercial use by Apple's terms
 - Read Aloud uses Apple speech synthesis exclusively; local-inference voice models were researched and rejected to keep the app dependency-free — the project stays open source and integrations are left to contributors
 - Dragging a file toward the top edge of a display reveals the **Drop Target**, and the HUD opens as the pointer approaches the notch
 - An open **Drop Target** holds until the drag leaves the shape it opened into, not the narrower band that opened it, and it never falls back to a peek: collapsing while the pointer is still on the target reads as the target refusing the drop
 - The **Drop Target** appears only for a file the system reports as audio or video, so no list of file extensions is maintained
-- The **Drop Transcription** surfaces take their accent from the selected voice visual: Edge Glow lends its palette — its gradient on the target's edge, its one representative hue everywhere else — and every other visual keeps the Talkify blue
+- The **Drop Transcription** surfaces take their accent from the selected voice visual: Edge Glow lends its palette — its gradient on the target's edge, its one representative hue everywhere else — and every other visual keeps the AppleWispr blue
 - The status item ghost fills in that same accent while a **Drop Transcription** runs, so the HUD and the menu bar are never two different colors
 - A **Drop Transcription** plays the same three session sounds at the same three moments: Begin when the shape takes the file, End when the transcript is ready, Paste when the result is taken or saved
 - The sound set, mute, and volume govern **Direct Dictation** and **Drop Transcription** alike; there is one sound set for the app
 - The Drop Transcription section shows a live preview of the HUD walking its states, built on the same simulated display as the Appearance preview
-- A **Drop Transcription** palette never reaches Settings chrome, which stays Talkify blue
-- Talkify learns a drag has started from a global mouse-drag monitor, and reveals on approach to the top edge rather than on every drag
+- A **Drop Transcription** palette never reaches Settings chrome, which stays AppleWispr blue
+- AppleWispr learns a drag has started from a global mouse-drag monitor, and reveals on approach to the top edge rather than on every drag
 - A drop does not start a **Drop Transcription**: the HUD holds the dropped file, showing its icon and name, and the job begins once that has been seen
 - The **Drop Transcription** then runs with the HUD dismissed instead of holding progress
 - Releasing over the open **Drop Target** is a drop, and only the drop dismisses the HUD; dismissing on the release itself refuses the drop and macOS flies the dragged item back
 - The **Drop Target** declares the broadest drop type it can, because a destination that is not offered the drop refuses it
-- The HUD accepts key status only while it wants the mouse — as a **Drop Target** or holding a transcript — and never activates Talkify
+- The HUD accepts key status only while it wants the mouse — as a **Drop Target** or holding a transcript — and never activates AppleWispr
 - A **Drop Transcription** always opens and closes by growing the shape out of the housing; that is not one of the reveal styles and is never offered to **Direct Dictation**, whose reveal stays the user's pick
 - The **Drop Target** accepts a drop without reading anything at all, so the dragged item leaves the pointer as fast as it does on the Desktop; the file is the one the target opened for, already read from the drag pasteboard on the way in
 - The HUD shows nothing at all while a **Drop Transcription** runs; the status item is the only place that reports it
@@ -271,22 +271,22 @@ _Avoid_: Transcript history, cloud analytics
 - The returned HUD shows a card with the file name, word count, and media duration, never the transcript text
 - Dragging the card off the HUD is how the user chooses where the transcript goes; a destination that accepts it ends the **Drop Transcription** and nothing is written elsewhere
 - The card's drag carries the transcript twice, as the written file and as plain text, and the receiver picks: a folder writes the file, a text field takes the words
-- Talkify never decides between text and a file by transcript length; only the receiver knows its own limits, which is why the chat clients that convert a long paste to a file set that rule at their own message limit
+- AppleWispr never decides between text and a file by transcript length; only the receiver knows its own limits, which is why the chat clients that convert a long paste to a file set that rule at their own message limit
 - Clicking the card copies the transcript to the clipboard and ends the **Drop Transcription**, for receivers that always prefer a file to text
 - The card shows its word count and duration, and trades them for its two gestures while the pointer is over it
-- The card's drag is copy-only, because the **Staged transcript** sits in a folder the user never sees; Talkify removes that folder once a destination has taken the file
+- The card's drag is copy-only, because the **Staged transcript** sits in a folder the user never sees; AppleWispr removes that folder once a destination has taken the file
 - A drag let go over nothing changes nothing: the card returns to counting down
 - The returned HUD dismisses itself after five seconds; the timer cancels while the pointer is over the card and stays cancelled while a drag from it is in flight
 - A card that expires untaken writes its transcript beside its source file by default, or into a folder chosen in Settings
 - If the source's location cannot be written, the transcript falls back to the chosen folder and then to the Desktop
 - A transcript never overwrites an earlier one; a colliding name gains a numbered suffix
 - The HUD names the folder an untaken transcript went to before it retracts, because that write happens after the card is gone
-- Quitting Talkify, or dropping a second file, writes a **Staged transcript** to its save location instead of losing it
+- Quitting AppleWispr, or dropping a second file, writes a **Staged transcript** to its save location instead of losing it
 - **Drop Transcription** also starts from the status menu, for users who never discover the drag
 - A **Drop Transcription** of a video with no audio track ends with a message rather than an empty transcript
 - Version 1 writes plain text for audio and video alike; **Subtitles** output is a later format, not launch scope
 - A **Drop Transcription** uses the primary **Dictation Language**; with a second language configured the open **Drop Target** splits into two labeled halves and the drop chooses the language
-- Talkify updates itself with Sparkle; the appcast is a static file in the repository and there is no Talkify server
+- AppleWispr updates itself with Sparkle; the appcast is a static file in the repository and there is no AppleWispr server
 - Every update is verified against an EdDSA signature before installation, and an update that fails verification is discarded
 - Update checks run daily and may be turned off; downloading updates automatically is opt-in and installing always waits for the user
 - An update never interrupts an active **Direct Dictation** session
@@ -332,9 +332,9 @@ _Avoid_: Transcript history, cloud analytics
 - DirectDictationController creates Dictation session settings at session start and passes them to DictationHUDController
 - Direct Dictation uses the captured sound set, enabled state, and volume for Begin, End, and Paste; Settings Preview reads the live AppSettings sound preferences
 - The session snapshot is captured after target and permission guards pass, immediately before the HUD begins listening
-- The borderless Settings header shows the close control on the leading edge (matching native macOS window controls) and centers the Talkify identity: the ghost icon and the app name
+- The borderless Settings header shows the close control on the leading edge (matching native macOS window controls) and centers the AppleWispr identity: the ghost icon and the app name
 - The sidebar retains the `SETTINGS` group label even when the header also shows Settings; it distinguishes navigation groups
-- The Talkify ghost is the app icon, the status item icon (template-rendered so it follows the menu bar theme), and the Settings header icon
+- The AppleWispr ghost is the app icon, the status item icon (template-rendered so it follows the menu bar theme), and the Settings header icon
 - While Direct Dictation listens, the status item ghost pulses between full and dimmed tint; the pulse stops when the session ends
 - An Edge Glow session tints the status ghost pulse with its captured palette's accent; Waveform and Compact sessions keep the theme tint, and the idle ghost stays template-rendered
 - The Settings surface uses a 16-point continuous radius, a one-pixel low-opacity border, and a soft shadow
@@ -349,8 +349,8 @@ _Avoid_: Transcript history, cloud analytics
 - The Appearance preview simulates a small bounded microphone-level loop and holds a quiet frame under Reduce Motion
 - The Appearance preview always uses fixed notched MacBook reference geometry; the active HUD still adapts to its display
 - The Appearance preview shows the picked **HUD size** directly on its notched reference, so a size below what that reference can show stops changing the preview, which is what the same size does on a real notched display
-- The Appearance preview draws a simulated menu bar strip (Apple menu, clock, and the Talkify ghost status icon) so the shape reads as a notch at the top of a display
-- Settings navigation uses a fixed Talkify blue accent; selected Glow palettes do not recolor the Settings shell
+- The Appearance preview draws a simulated menu bar strip (Apple menu, clock, and the AppleWispr ghost status icon) so the shape reads as a notch at the top of a display
+- Settings navigation uses a fixed AppleWispr blue accent; selected Glow palettes do not recolor the Settings shell
 
 - "subtitles" was used for text displayed during a Google Meet call — resolved: this is **Live Captions**.
 - HUD behavior for long drafts — resolved: the downward-growing panel won the feel test against tail-only truncation and shrink-to-fit. The HUD wraps long drafts and grows downward, capped at four lines; the other two variants remain selectable for the Settings picker.

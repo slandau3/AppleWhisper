@@ -1,6 +1,6 @@
-# Contributing to Talkify
+# Contributing to AppleWispr
 
-Talkify is a menu-bar-only dictation app for macOS 26 on Apple Silicon. It is
+AppleWispr is a menu-bar-only dictation app for macOS 26 on Apple Silicon. It is
 maintained by one person in their spare time. This guide is the contract for
 everyone who writes code here, human or agent. `CLAUDE.md` and `AGENTS.md` point
 at this file and it wins over both.
@@ -19,7 +19,7 @@ the surrounding code is a patch that gets sent back, even when it is correct.
 ## Before you write code
 
 **Open an issue first.** Discussions are off, so
-[Issues](https://github.com/tornikegomareli/Talkify/issues) are the only channel:
+[Issues](https://github.com/tornikegomareli/AppleWispr/issues) are the only channel:
 bugs, features and questions all start there.
 
 A pull request implements an issue. A pull request that arrives with no issue
@@ -43,16 +43,16 @@ diagnosis, or a case the issue does not cover.
 
 ### What a bug report needs
 
-Talkify sits on top of the window server, the Accessibility API and a global event
+AppleWispr sits on top of the window server, the Accessibility API and a global event
 tap, so "it did not work" is never enough to act on. Include:
 
 - macOS version and Mac model, and whether the display has a physical notch
-- Talkify version, from the status menu
+- AppleWispr version, from the status menu
 - The trigger you used and whether it was held or quick-tapped
 - The application you dictated into
 - What you expected and what happened instead
 - A screen recording, for anything about the HUD, its animation or its placement
-- Console output filtered to Talkify, for a crash or a hang
+- Console output filtered to AppleWispr, for a crash or a hang
 
 ### What a feature request needs
 
@@ -67,7 +67,7 @@ made](#decisions-already-made).
 
 ## AI usage
 
-Talkify is built with AI assistance and welcomes it. The rules are about
+AppleWispr is built with AI assistance and welcomes it. The rules are about
 comprehension, not about tooling.
 
 **Disclose it.** Say which tool you used and how much of the work it did. A line in
@@ -92,22 +92,22 @@ without a review.
 You need macOS 26 on Apple Silicon, and Xcode.
 
 ```bash
-git clone https://github.com/tornikegomareli/Talkify.git
-cd Talkify
-open Talkify.xcodeproj   # ⌘R
+git clone https://github.com/tornikegomareli/AppleWispr.git
+cd AppleWispr
+open AppleWispr.xcodeproj   # ⌘R
 ```
 
 Headless, which is what CI runs:
 
 ```bash
-xcodebuild -project Talkify.xcodeproj -scheme Talkify -configuration Debug build
-xcodebuild test -project Talkify.xcodeproj -scheme Talkify -destination 'platform=macOS'
+xcodebuild -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug build
+xcodebuild test -project AppleWispr.xcodeproj -scheme AppleWispr -destination 'platform=macOS'
 ```
 
 Both must pass before you open a pull request. Four media tests skip without their
 fixtures; that is expected and happens on `main` too.
 
-Talkify needs Microphone, Speech Recognition and Accessibility permission to run.
+AppleWispr needs Microphone, Speech Recognition and Accessibility permission to run.
 A debug build asks for its own, separate from a released copy.
 
 ## Code style
@@ -130,7 +130,7 @@ These are rules, not preferences.
 
 ### Tests
 
-Put tests next to their peers in `TalkifyTests/`, named after the behaviour rather
+Put tests next to their peers in `AppleWisprTests/`, named after the behaviour rather
 than the function: `releasingRightOptionWhileLeftIsHeldReadsAsUp`, not `testFlags`.
 
 Test the pure seams. `DictationSessionMachine`, `HUDPlacement`,
@@ -228,7 +228,7 @@ Look at `git log` before writing one.
 
 These are settled. Reopening one needs a new argument, not a preference:
 
-- A plain committed `Talkify.xcodeproj`. No Tuist, no project generation
+- A plain committed `AppleWispr.xcodeproj`. No Tuist, no project generation
 - Swift 6, strict concurrency complete
 - AppKit is the shell: lifecycle, status item, non-activating panels. SwiftUI
   renders windowed UI inside it
@@ -236,7 +236,7 @@ These are settled. Reopening one needs a new argument, not a preference:
   local inference models
 - Model-View with local pure reducers. No MVVM, no TCA, no global store
   (`docs/adr/0005-mv-with-local-reducers.md`)
-- Exactly one third-party dependency, Sparkle, confined to `Talkify/Updates/`.
+- Exactly one third-party dependency, Sparkle, confined to `AppleWispr/Updates/`.
   Adding a second is a decision to raise, not one to make in a pull request
 
 Architectural decisions live in [`docs/adr/`](docs/adr/). If your change
@@ -245,7 +245,7 @@ change makes a new decision of that size, add an ADR alongside it.
 
 ## Licensing
 
-Talkify is [MIT](LICENSE). Opening a pull request licenses your contribution under
+AppleWispr is [MIT](LICENSE). Opening a pull request licenses your contribution under
 the same terms and allows the maintainer to modify it.
 
 ## Working as or with an agent

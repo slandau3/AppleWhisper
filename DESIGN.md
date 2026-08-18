@@ -1,43 +1,39 @@
-# Talkify macOS design direction
+# AppleWispr macOS design direction
 
-This document is the implementation-facing visual brief for the AppleWhisper
-clone of Talkify. Read it together with CLAUDE.md, CONTEXT.md, and the detailed
+This document is the implementation-facing visual brief for AppleWispr.
+Read it together with CLAUDE.md, CONTEXT.md, and the detailed
 documents under docs/design/.
 
-The goal is not to make Talkify look like a generic “vibe-coded” dashboard.
+The goal is not to make AppleWispr look like a generic “vibe-coded” dashboard.
 The goal is a small, confident macOS utility with one memorable signature
 surface: the black, notch-shaped dictation HUD. Everything around that surface
 should feel native, calm, precise, and familiar on macOS.
 
 ## Evidence reviewed
 
-Reference application:
+The reference surface this clone was built against is the menu-bar-only
+app the clone descends from, version 0.5.0 (146): its primary visible
+experience is a black HUD descending from the top of the display, with a
+reactive voice visual inside it.
 
-- /Applications/Talkify.app
-- Bundle: com.tgomareli.Talkify
-- Version observed: 0.5.0 (146)
-- The live reference surface is a menu-bar-only app whose primary visible
-  experience is a black HUD descending from the top of the display, with a
-  reactive voice visual inside it.
+This project:
 
-Clone:
-
-- /Users/slandau/Desktop/Projects/AppleWhisper
-- Bundle: com.slandau.AppleWhisper
+- /Users/slandau/Desktop/Projects/AppleWispr
+- Bundle: com.slandau.AppleWispr
 - Version observed: 0.5.0 (146)
 - Current branch observed: casual-rewrite
 - The clone already has a substantial design vocabulary in docs/design/,
   including the HUD geometry, voice visuals, motion, Settings shell, and
   accessibility behavior.
 - There was an uncommitted change in
-  Talkify/Settings/Sections/AppearanceSettingsView.swift when this document
+  AppleWispr/Settings/Sections/AppearanceSettingsView.swift when this document
   was written. Preserve that work unless the user explicitly asks to replace
   it.
 
 The clone's existing Settings references show a centered dark surface with a
 left navigation rail, a live HUD preview, grouped rows, and an Insights chart.
 That is a good foundation. The main opportunity is to make the shell and
-interaction model more recognizably macOS-native while keeping Talkify's
+interaction model more recognizably macOS-native while keeping AppleWispr's
 distinctive black-and-blue personality.
 
 ## Design principles
@@ -79,8 +75,8 @@ The existing source of truth for these rules is:
 - docs/design/hud-anatomy.md
 - docs/design/voice-visuals.md
 - docs/design/motion.md
-- Talkify/CoreHUD/
-- Talkify/Dictation/HUD/
+- AppleWispr/CoreHUD/
+- AppleWispr/Dictation/HUD/
 
 ### 3. Settings should feel like a real Mac settings window
 
@@ -162,14 +158,14 @@ Purpose: control the live Direct Dictation HUD.
 
 - Sound set.
 - Preview action.
-- Volume only if Talkify owns a meaningful volume setting.
+- Volume only if AppleWispr owns a meaningful volume setting.
 
 ### Language
 
 - Primary dictation language.
 - Optional second language.
 - The Dictation Trigger associated with each language.
-- Clear explanation that Talkify does not guess the language mid-session.
+- Clear explanation that AppleWispr does not guess the language mid-session.
 
 ### Shortcuts
 
@@ -279,7 +275,7 @@ Read DESIGN.md, CLAUDE.md, CONTEXT.md, and the existing docs/design/ files
 before editing anything.
 
 We are polishing a native macOS SwiftUI/AppKit utility. Use Apple platform
-conventions as the default. Preserve the Talkify notch HUD and its tested
+conventions as the default. Preserve the AppleWispr notch HUD and its tested
 behavior; do not redesign the dictation state machine or change unrelated
 features.
 
@@ -303,7 +299,7 @@ refactors.
 
 The design work is complete when:
 
-- Talkify still feels immediately recognizable from its black notch HUD.
+- AppleWispr still feels immediately recognizable from its black notch HUD.
 - Settings opens and behaves like a native macOS settings window.
 - The active pane, title, toolbar, and keyboard behavior are obvious.
 - The interface remains coherent in light/dark appearance and accessibility

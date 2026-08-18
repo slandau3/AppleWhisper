@@ -1,4 +1,4 @@
-# Talkify
+# AppleWispr
 
 Menu-bar-only macOS 26 dictation app (Apple Silicon only).
 
@@ -42,30 +42,30 @@ work back.
 
 ## Stack decisions (already made, do not relitigate)
 
-- Plain committed `Talkify.xcodeproj` (no Tuist, no generation), Swift 6, strict
+- Plain committed `AppleWispr.xcodeproj` (no Tuist, no generation), Swift 6, strict
   concurrency complete
 - AppKit is the shell: lifecycle, status item, non-activating panels
 - SwiftUI for windowed UI (Settings, onboarding), hosted in the AppKit shell
 - Apple Speech only (`SpeechAnalyzer`/`SpeechTranscriber`), no Whisper
 - Exactly one third-party dependency: Sparkle, for self-updating, quarantined
-  behind `Talkify/Updates/SparkleUpdaterService.swift`. Adding a second is a
+  behind `AppleWispr/Updates/SparkleUpdaterService.swift`. Adding a second is a
   decision to raise, not to make.
 - Scaffolding values (bundle ID, entitlements, signing, Info.plist keys):
   `docs/ProjectSettings.md`
 
 ## Layout (modules as folders; communication is one-directional callbacks wired in App/)
 
-- `Talkify/App/` — the composition root: `AppDelegate` (wires every controller, owns the key-binding observation loop), `StatusItemController` (menu + blinking ghost), and `AppSettings.swift` — every user preference, one observable UserDefaults-backed store. The key strings and enum rawValues are load-bearing (stored picks; sound-asset name prefixes) — do not rename.
-- `Talkify/Input/` — the global CGEvent tap (`GlobalKeyEventMonitor`: dictation trigger, cancel, and Read Aloud shortcut) and the recorded `KeyBinding` model, shared by Dictation, Settings, and the status menu.
-- `Talkify/Dictation/` — the session core and its proven components (session prewarming, gesture latching, focus-validated paste insertion, guarded clipboard restore). `DictationSessionMachine` is the pure reducer holding every state transition (idle/starting/recording/finishing/cancelling, held vs latched) — fully covered by `DictationSessionMachineTests`; `DirectDictationController` runs the begin guards and executes its effects (ADR-0005: MV + local reducers, no MVVM, no TCA). `HUD/` holds everything only dictation draws: its shell view, its content model, and `Visuals/` the voice visuals with their styles, palettes and tokens.
-- `Talkify/DropTranscription/` — dragging a media file at the notch: `DragWatcher`/`DropZone` (the gesture), `FileTranscriptionService` (its own analyzer, sharing nothing with dictation's prewarmed one), `StagedTranscript`/`TranscriptDestination` (where a transcript lives and lands), `TranscriptOffer` (the card's whole life — countdown, drag, copy, expiry), and `HUD/` its four state views plus their controller.
-- `Talkify/CoreHUD/` — **only what both features share**: `HUDStage` owns the one panel and arbitrates who holds the shape; `HUDSurface` draws the black shape, its fillets and its reveal; plus the sounds, the pure geometry seams (`HUDPlacement`, `HUDNotchGeometry`, tested) and `Shaders/` (ADR-0002; they compile into one Metal library whatever folder they sit in, so they stay together). Anything one feature alone draws belongs in that feature's `HUD/`. Canvas previews live next to the views; the harness uses a volatile defaults suite.
-- `Talkify/ReadAloud/` — speaking selected text: controller, `VoiceCatalog`, and the read-only `FocusedSelectionReader` (never touches insertion).
-- `Talkify/Settings/` — the borderless Settings window: shell (`SettingsView`), navigation model (`SettingsSections`), `Sections/` one file per pane, `Components/` the reusable design system (`SettingsTheme/Card/Row/PickerRow/ButtonStyle`, key recorder, drag handle).
-- `Talkify/Updates/` — Sparkle, wrapped so nothing else imports it: the appcast is a static file in the repo, updates are EdDSA-verified, and the activation policy flips for Sparkle's windows because they misplace themselves under `LSUIElement`.
-- `Talkify/Insights/` — local usage metrics (pure `UsageMetrics`, tested), store, tracker, and the Swift Charts section.
-- `Talkify/Resources/Sounds/` — sound sets. **Pop is CC-BY-NC and must be replaced or dropped before any release**; see `LICENSE-SOUNDS.txt`.
-- `Talkify/Assets.xcassets/Siri/` — the Siri-orb prototype artwork (voice visual under feel test). **Unlicensed, imitates Apple's Siri orb, must be replaced or dropped before any release**; see `LICENSE-ARTWORK.txt`.
+- `AppleWispr/App/` — the composition root: `AppDelegate` (wires every controller, owns the key-binding observation loop), `StatusItemController` (menu + blinking ghost), and `AppSettings.swift` — every user preference, one observable UserDefaults-backed store. The key strings and enum rawValues are load-bearing (stored picks; sound-asset name prefixes) — do not rename.
+- `AppleWispr/Input/` — the global CGEvent tap (`GlobalKeyEventMonitor`: dictation trigger, cancel, and Read Aloud shortcut) and the recorded `KeyBinding` model, shared by Dictation, Settings, and the status menu.
+- `AppleWispr/Dictation/` — the session core and its proven components (session prewarming, gesture latching, focus-validated paste insertion, guarded clipboard restore). `DictationSessionMachine` is the pure reducer holding every state transition (idle/starting/recording/finishing/cancelling, held vs latched) — fully covered by `DictationSessionMachineTests`; `DirectDictationController` runs the begin guards and executes its effects (ADR-0005: MV + local reducers, no MVVM, no TCA). `HUD/` holds everything only dictation draws: its shell view, its content model, and `Visuals/` the voice visuals with their styles, palettes and tokens.
+- `AppleWispr/DropTranscription/` — dragging a media file at the notch: `DragWatcher`/`DropZone` (the gesture), `FileTranscriptionService` (its own analyzer, sharing nothing with dictation's prewarmed one), `StagedTranscript`/`TranscriptDestination` (where a transcript lives and lands), `TranscriptOffer` (the card's whole life — countdown, drag, copy, expiry), and `HUD/` its four state views plus their controller.
+- `AppleWispr/CoreHUD/` — **only what both features share**: `HUDStage` owns the one panel and arbitrates who holds the shape; `HUDSurface` draws the black shape, its fillets and its reveal; plus the sounds, the pure geometry seams (`HUDPlacement`, `HUDNotchGeometry`, tested) and `Shaders/` (ADR-0002; they compile into one Metal library whatever folder they sit in, so they stay together). Anything one feature alone draws belongs in that feature's `HUD/`. Canvas previews live next to the views; the harness uses a volatile defaults suite.
+- `AppleWispr/ReadAloud/` — speaking selected text: controller, `VoiceCatalog`, and the read-only `FocusedSelectionReader` (never touches insertion).
+- `AppleWispr/Settings/` — the borderless Settings window: shell (`SettingsView`), navigation model (`SettingsSections`), `Sections/` one file per pane, `Components/` the reusable design system (`SettingsTheme/Card/Row/PickerRow/ButtonStyle`, key recorder, drag handle).
+- `AppleWispr/Updates/` — Sparkle, wrapped so nothing else imports it: the appcast is a static file in the repo, updates are EdDSA-verified, and the activation policy flips for Sparkle's windows because they misplace themselves under `LSUIElement`.
+- `AppleWispr/Insights/` — local usage metrics (pure `UsageMetrics`, tested), store, tracker, and the Swift Charts section.
+- `AppleWispr/Resources/Sounds/` — sound sets. **Pop is CC-BY-NC and must be replaced or dropped before any release**; see `LICENSE-SOUNDS.txt`.
+- `AppleWispr/Assets.xcassets/Siri/` — the Siri-orb prototype artwork (voice visual under feel test). **Unlicensed, imitates Apple's Siri orb, must be replaced or dropped before any release**; see `LICENSE-ARTWORK.txt`.
 
 ## HUD rules that keep biting
 
@@ -93,7 +93,15 @@ usually to move the rule into a value type and test that, not to mock the world.
 `AGENTS.md` is a symlink to this file, so both tool families read the same rules.
 Edit `CLAUDE.md`; the symlink follows.
 
-- **Issue tracker.** GitHub Issues at tornikegomareli/Talkify, via the `gh` CLI.
+## Development loop
+
+- Xcode owns the interactive runtime: keep `AppleWispr.xcodeproj` open, use the `AppleWispr` scheme with My Mac as the destination, and launch/debug with Xcode's Run action.
+- OpenCode edits source, tests, and documentation, and may run the documented Debug build and test commands. It must not launch, kill, uninstall, reinstall, or copy the app to `/Applications` as part of the edit loop.
+- Do not manually run `codesign`, change the bundle identifier, change the signing team, change entitlements, or reset macOS privacy permissions during ordinary development. The Debug identity and permission state must remain stable.
+- For SwiftUI changes, prefer `#Preview` views with mock data and the Xcode canvas. Use a real app run for AppKit lifecycle, menu-bar, Accessibility, microphone, speech, insertion, and other integration behavior.
+- A relaunch after an executable change is normal for this native app, but it should be one Xcode rebuild/run rather than an uninstall/reinstall cycle.
+
+- **Issue tracker.** GitHub Issues at tornikegomareli/AppleWispr, via the `gh` CLI.
   See `docs/agents/issue-tracker.md`. Work is gated by triage label: see
   `CONTRIBUTING.md` for which labels mean you can start.
 - **Triage labels.** needs-triage, needs-info, ready-for-agent, ready-for-human,

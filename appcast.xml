@@ -1,10 +1,10 @@
 <?xml version="1.0" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
-        <title>Talkify</title>
+        <title>AppleWispr</title>
         <!--
           Sparkle's update feed, served from main at
-          https://raw.githubusercontent.com/tornikegomareli/Talkify/main/appcast.xml
+          https://raw.githubusercontent.com/tornikegomareli/AppleWispr/main/appcast.xml
 
           scripts/release.sh regenerates this file with generate_appcast and
           commits it as part of a release, so it is not edited by hand.
@@ -17,57 +17,57 @@
         <item>
             <title>0.5.0</title>
             <pubDate>Mon, 17 Aug 2026 02:03:41 +0400</pubDate>
-            <link>https://usetalkify.app</link>
-            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/Talkify/releases</sparkle:fullReleaseNotesLink>
+            <link>https://useapplewispr.app</link>
+            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/AppleWispr/releases</sparkle:fullReleaseNotesLink>
             <sparkle:version>146</sparkle:version>
             <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/tornikegomareli/Talkify/releases/download/v0.5.0/Talkify-v0.5.0.zip" length="8809192" type="application/octet-stream" sparkle:edSignature="EaVWTCLnGHRV2sA0pt/CYbNw04f8dVCl6fYXV1e6pd6wTJsjABBipxC5ITzFuvzFB4vsTmUkZg8SAL9s9k1qDQ=="/>
+            <enclosure url="https://github.com/tornikegomareli/AppleWispr/releases/download/v0.5.0/AppleWispr-v0.5.0.zip" length="8809192" type="application/octet-stream" sparkle:edSignature="EaVWTCLnGHRV2sA0pt/CYbNw04f8dVCl6fYXV1e6pd6wTJsjABBipxC5ITzFuvzFB4vsTmUkZg8SAL9s9k1qDQ=="/>
         </item>
         <item>
             <title>0.4.2</title>
             <pubDate>Sun, 16 Aug 2026 09:12:54 +0400</pubDate>
-            <link>https://usetalkify.app</link>
-            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/Talkify/releases</sparkle:fullReleaseNotesLink>
+            <link>https://useapplewispr.app</link>
+            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/AppleWispr/releases</sparkle:fullReleaseNotesLink>
             <sparkle:version>133</sparkle:version>
             <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/tornikegomareli/Talkify/releases/download/v0.4.2/Talkify-v0.4.2.zip" length="8666888" type="application/octet-stream" sparkle:edSignature="uKGu46YrrRYVuXYAeiqHjgvUxPSehW6sHva2s2uUCTVpjtBvtj8VWH7SvuJoz15tIeliNvviL+Q4J6y25bYqCA=="/>
+            <enclosure url="https://github.com/tornikegomareli/AppleWispr/releases/download/v0.4.2/AppleWispr-v0.4.2.zip" length="8666888" type="application/octet-stream" sparkle:edSignature="uKGu46YrrRYVuXYAeiqHjgvUxPSehW6sHva2s2uUCTVpjtBvtj8VWH7SvuJoz15tIeliNvviL+Q4J6y25bYqCA=="/>
         </item>
         <item>
             <title>0.4.1</title>
             <pubDate>Sat, 15 Aug 2026 23:19:51 +0400</pubDate>
-            <link>https://usetalkify.app</link>
-            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/Talkify/releases</sparkle:fullReleaseNotesLink>
+            <link>https://useapplewispr.app</link>
+            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/AppleWispr/releases</sparkle:fullReleaseNotesLink>
             <sparkle:version>129</sparkle:version>
             <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/tornikegomareli/Talkify/releases/download/v0.4.1/Talkify-v0.4.1.zip" length="8663534" type="application/octet-stream" sparkle:edSignature="HH/1G+jnF6EIVinivC1ntoW67ZEKYaxevjWhhGzIJnav+3L2LNNMvje30vAHImwLn7hB4YIFOmULDkJxfj8vCw=="/>
+            <enclosure url="https://github.com/tornikegomareli/AppleWispr/releases/download/v0.4.1/AppleWispr-v0.4.1.zip" length="8663534" type="application/octet-stream" sparkle:edSignature="HH/1G+jnF6EIVinivC1ntoW67ZEKYaxevjWhhGzIJnav+3L2LNNMvje30vAHImwLn7hB4YIFOmULDkJxfj8vCw=="/>
         </item>
         <item>
             <title>0.4.0</title>
             <pubDate>Sat, 15 Aug 2026 19:14:01 +0400</pubDate>
-            <link>https://usetalkify.app</link>
-            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/Talkify/releases</sparkle:fullReleaseNotesLink>
+            <link>https://useapplewispr.app</link>
+            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/AppleWispr/releases</sparkle:fullReleaseNotesLink>
             <sparkle:version>127</sparkle:version>
             <sparkle:shortVersionString>0.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/tornikegomareli/Talkify/releases/download/v0.4.0/Talkify-v0.4.0.zip" length="8664350" type="application/octet-stream" sparkle:edSignature="ofMifop4QCmm6fg+p+SqhWdS+41MRDTo5wyX1OtmXpOY1ogulWST0iBTRA+bDfzuvqrV1qYxVo8kfTMw063WBg=="/>
+            <enclosure url="https://github.com/tornikegomareli/AppleWispr/releases/download/v0.4.0/AppleWispr-v0.4.0.zip" length="8664350" type="application/octet-stream" sparkle:edSignature="ofMifop4QCmm6fg+p+SqhWdS+41MRDTo5wyX1OtmXpOY1ogulWST0iBTRA+bDfzuvqrV1qYxVo8kfTMw063WBg=="/>
         </item>
         <item>
             <title>0.3.4</title>
             <pubDate>Sat, 15 Aug 2026 17:39:32 +0400</pubDate>
-            <link>https://usetalkify.app</link>
-            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/Talkify/releases</sparkle:fullReleaseNotesLink>
+            <link>https://useapplewispr.app</link>
+            <sparkle:fullReleaseNotesLink>https://github.com/tornikegomareli/AppleWispr/releases</sparkle:fullReleaseNotesLink>
             <sparkle:version>123</sparkle:version>
             <sparkle:shortVersionString>0.3.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/tornikegomareli/Talkify/releases/download/v0.3.4/Talkify-v0.3.4.zip" length="8660638" type="application/octet-stream" sparkle:edSignature="NPtOQjJEGbu8gg0f8hzlXm2EIOIZOzw9Wcp8s7cEM72ER37dDiotutSbAD8sMgDC2e354lrqHAbGRGfebQaWBg=="/>
+            <enclosure url="https://github.com/tornikegomareli/AppleWispr/releases/download/v0.3.4/AppleWispr-v0.3.4.zip" length="8660638" type="application/octet-stream" sparkle:edSignature="NPtOQjJEGbu8gg0f8hzlXm2EIOIZOzw9Wcp8s7cEM72ER37dDiotutSbAD8sMgDC2e354lrqHAbGRGfebQaWBg=="/>
         </item>
     </channel>
 </rss>

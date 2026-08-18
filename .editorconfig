@@ -1,4 +1,4 @@
-# Talkify code style (see CLAUDE.md): 2-space indentation everywhere.
+# AppleWispr code style (see CLAUDE.md): 2-space indentation everywhere.
 root = true
 
 [*]

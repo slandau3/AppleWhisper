@@ -20,8 +20,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project Talkify.xcodeproj \
-            -scheme Talkify \
+            -project AppleWispr.xcodeproj \
+            -scheme AppleWispr \
             -configuration Debug \
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO \

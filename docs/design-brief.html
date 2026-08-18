@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Talkify — Design Brief</title>
+<title>AppleWispr — Design Brief</title>
 <style>
 :root{
   --ground:#06070A;
@@ -249,13 +249,13 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
 
 <div class="edge">
   <div class="menubar">
-    <span><b style="font-weight:600;color:rgba(255,255,255,.8)">Talkify</b> File Edit View</span>
+    <span><b style="font-weight:600;color:rgba(255,255,255,.8)">AppleWispr</b> File Edit View</span>
     <span>􀊫 􀖆 􀛨 100% Fri 14:22</span>
   </div>
   <div class="hero-hud" id="heroHud"></div>
   <div class="hero-copy">
     <p class="eyebrow">Design brief · state of the build · <span class="num">August 2026</span></p>
-    <h1 class="wordmark">Talkify<em>.</em></h1>
+    <h1 class="wordmark">AppleWispr<em>.</em></h1>
     <p class="hero-sub">Hold Fn, speak, release — the words land in whatever you were typing in. Everything the app shows while you speak hangs off the notch, on every display. This page is the full inventory of what exists today, live and running in your browser.</p>
     <div class="chips">
       <span class="chip">macOS 26</span>
@@ -296,7 +296,7 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
     <div class="sec-head">
       <p class="eyebrow">The product</p>
       <h2>One gesture, one surface, no window</h2>
-      <p>Talkify has no main window and no Dock icon. The whole product is a key you hold and a black shape that drops out of the notch while you hold it. This is the only interaction that ships today — everything else in the roadmap is gated behind an insertion-latency benchmark.</p>
+      <p>AppleWispr has no main window and no Dock icon. The whole product is a key you hold and a black shape that drops out of the notch while you hold it. This is the only interaction that ships today — everything else in the roadmap is gated behind an insertion-latency benchmark.</p>
     </div>
     <div class="loop">
       <div class="step"><span class="t">0 ms</span><h4>Press Fn</h4><p>The session starts immediately. The app has already prewarmed the speech model, so there is nothing to wait for.</p></div>
@@ -473,7 +473,7 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
       <div class="mock-rail">
         <div class="mock-brand">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="10" r="9" stroke-opacity=".5"/><path d="M5 10v0M7.4 7.2v5.6M10 5.4v9.2M12.6 7.8v4.4M15 9.4v1.2"/></svg>
-          Talkify
+          AppleWispr
         </div>
         <div class="mock-group">SETTINGS</div>
         <div class="mock-nav" id="mockNav">
@@ -486,7 +486,7 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
             Sounds
           </button>
         </div>
-        <div class="mock-foot"><b style="display:block;font-weight:600;color:rgba(255,255,255,.5)">Talkify</b>Local settings</div>
+        <div class="mock-foot"><b style="display:block;font-weight:600;color:rgba(255,255,255,.5)">AppleWispr</b>Local settings</div>
       </div>
       <div class="mock-body" id="mockBody"></div>
     </div>
@@ -509,7 +509,7 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
       <div class="panel" style="padding:20px;display:flex;flex-direction:column;gap:10px">
         <h3 style="font-size:15px">Decided, not yet built</h3>
         <p class="note">Two decisions are written down and still waiting on code. Settings should become a <b>borderless, fixed-size, centred modal</b> with its own header, a top-right close control, Escape to dismiss, and header dragging — today it is still a standard titled window. And a dictation session should <b>snapshot</b> its appearance and sound choices at start, so changing a picker mid-session no longer alters a running visual; today the HUD reads the live store.</p>
-        <p class="note">The window is dark-only by decision. The accent is fixed Talkify blue <span class="mono" style="color:var(--accent)">#73A6FF</span> — a selected glow palette never recolours the Settings shell.</p>
+        <p class="note">The window is dark-only by decision. The accent is fixed AppleWispr blue <span class="mono" style="color:var(--accent)">#73A6FF</span> — a selected glow palette never recolours the Settings shell.</p>
       </div>
     </div>
   </div>
@@ -645,7 +645,7 @@ footer{border-top:1px solid var(--line-soft);padding:40px 0 70px;color:var(--fai
 
 <footer>
   <div class="wrap stack" style="gap:8px">
-    <p>Talkify design brief — generated from the codebase at commit <span class="mono">e1c70ef</span>, plus <span class="mono">CONTEXT.md</span> and ADRs 0001–0004.</p>
+    <p>AppleWispr design brief — generated from the codebase at commit <span class="mono">e1c70ef</span>, plus <span class="mono">CONTEXT.md</span> and ADRs 0001–0004.</p>
     <p class="note">Every visual on this page is a browser recreation of a SwiftUI and Metal original, matched to the real geometry, timings, and palette values. Blur, bloom, and blend behaviour differ from the shipped Metal render — treat these as faithful sketches, not screenshots. The Siri Orb tile is an approximation drawn in CSS; the real prototype uses artwork that cannot be reproduced or shipped.</p>
   </div>
 </footer>
@@ -1446,7 +1446,7 @@ const OPTIONS = {
   soundSet: ["Synth8", "Synth7", "Synth3", "Chime", "Click", "Pop"]
 };
 const ROWS = {
-  voiceVisual: ["While listening", "The visual shown while Talkify is listening"],
+  voiceVisual: ["While listening", "The visual shown while AppleWispr is listening"],
   waveformStyle: ["Waveform style", "The shape and motion of the waveform"],
   glowPalette: ["Glow palette", "The colors used by the edge beam"],
   glowCenter: ["Glow center", "The content that sits inside the beam"],

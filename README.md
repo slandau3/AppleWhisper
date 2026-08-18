@@ -1,6 +1,6 @@
 <p align="center">
-  <img src="docs/assets/app-icon.png" width="96" alt="Talkify icon" />
-  <h1 align="center">Talkify</h1>
+  <img src="docs/assets/app-icon.png" width="96" alt="AppleWispr icon" />
+  <h1 align="center">AppleWispr</h1>
 </p>
 
 <h3 align="center">Beautiful and fastest way to do voice dictation on macOS</h3>
@@ -9,14 +9,14 @@
   <img src="https://img.shields.io/badge/Swift-6-orange.svg" />
   <img src="https://img.shields.io/badge/macOS-26+-blue.svg" />
   <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-lightgrey.svg" />
-  <img src="https://github.com/tornikegomareli/Talkify/actions/workflows/ci.yml/badge.svg" />
+  <img src="https://github.com/tornikegomareli/AppleWispr/actions/workflows/ci.yml/badge.svg" />
 </p>
 
 ## Showcase
 
 
 <p align="center">
-  <img src="docs/assets/showreel.gif" width="90%" alt="Talkify's six voice visuals playing together: Edge Glow in Sunset, Aurora, Spectrum and Ocean, Compact captions, and the Siri-style waveform" />
+  <img src="docs/assets/showreel.gif" width="90%" alt="AppleWispr's six voice visuals playing together: Edge Glow in Sunset, Aurora, Spectrum and Ocean, Compact captions, and the Siri-style waveform" />
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ## Privacy
 
-Everything is on-device: Apple's `SpeechAnalyzer`/`SpeechTranscriber` for recognition, `AVSpeechSynthesizer` for Read Aloud. Talkify makes no network requests, stores no audio, and keeps no history beyond the local usage metrics you can see in Insights.
+Everything is on-device: Apple's `SpeechAnalyzer`/`SpeechTranscriber` for recognition, `AVSpeechSynthesizer` for Read Aloud. AppleWispr makes no network requests, stores no audio, and keeps no history beyond the local usage metrics you can see in Insights.
 
 ## Requirements
 
@@ -37,35 +37,35 @@ Everything is on-device: Apple's `SpeechAnalyzer`/`SpeechTranscriber` for recogn
 With Homebrew:
 
 ```bash
-brew tap tornikegomareli/talkify https://github.com/tornikegomareli/Talkify
-brew trust --tap tornikegomareli/talkify
-brew install --cask talkify
+brew tap tornikegomareli/applewispr https://github.com/tornikegomareli/AppleWispr
+brew trust --tap tornikegomareli/applewispr
+brew install --cask applewispr
 ```
 
-Homebrew 6 refuses to load anything from a third-party tap until you trust it (Talkify will be verified cask after 100 stars),
+Homebrew 6 refuses to load anything from a third-party tap until you trust it (AppleWispr will be verified cask after 100 stars),
 so the middle line is required. It is asking whether you trust this repository;
-[read the cask](Casks/talkify.rb) first if you would rather check what it does.
+[read the cask](Casks/applewispr.rb) first if you would rather check what it does.
 
-Or grab [**Talkify.dmg**](https://github.com/tornikegomareli/Talkify/releases/latest/download/Talkify.dmg) from the latest release.
+Or grab [**AppleWispr.dmg**](https://github.com/tornikegomareli/AppleWispr/releases/latest/download/AppleWispr.dmg) from the latest release.
 
 Build from source:
 
 ```bash
-git clone https://github.com/tornikegomareli/Talkify.git
-cd Talkify
-open Talkify.xcodeproj   # ⌘R
+git clone https://github.com/tornikegomareli/AppleWispr.git
+cd AppleWispr
+open AppleWispr.xcodeproj   # ⌘R
 ```
 
 Or headless:
 
 ```bash
-xcodebuild -project Talkify.xcodeproj -scheme Talkify -configuration Debug build
+xcodebuild -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug build
 ```
 
 Run the tests the same way CI does:
 
 ```bash
-xcodebuild test -project Talkify.xcodeproj -scheme Talkify -destination 'platform=macOS'
+xcodebuild test -project AppleWispr.xcodeproj -scheme AppleWispr -destination 'platform=macOS'
 ```
 
 ## Using it
@@ -109,7 +109,7 @@ Pick a second language in **Settings → Language** and it gets its own key. Hol
 between. Both keys are rebindable, and either can be the one you use most.
 
 Apple Speech transcribes one language per session and offers no way to detect
-which language you are speaking, so Talkify does not guess. Guessing would mean
+which language you are speaking, so AppleWispr does not guess. Guessing would mean
 transcribing first and inferring the language from the result, and in the wrong
 language that result is fluent nonsense rather than an error. A key per language
 is instant and never wrong.

@@ -1,15 +1,15 @@
 #!/bin/bash
 #
-# Cuts a Talkify release: builds Release, packages a DMG, publishes a GitHub
+# Cuts a AppleWispr release: builds Release, packages a DMG, publishes a GitHub
 # release with the DMG attached, and points the Homebrew cask at it.
 #
 #   scripts/release.sh 0.2.0            # build, publish, update the cask
 #   scripts/release.sh 0.2.0 --dry-run  # build and package only, publish nothing
 #
-# Two copies of the same DMG ship with every release. Talkify-vX.Y.Z.dmg is the
+# Two copies of the same DMG ship with every release. AppleWispr-vX.Y.Z.dmg is the
 # one people download, so the file in their Downloads folder says which version
-# it is. Talkify.dmg is a byte-identical copy that keeps
-# github.com/<repo>/releases/latest/download/Talkify.dmg resolving — the
+# it is. AppleWispr.dmg is a byte-identical copy that keeps
+# github.com/<repo>/releases/latest/download/AppleWispr.dmg resolving — the
 # Homebrew cask, the README and the landing page's fallback all use that URL.
 #
 # Notarization uses a notarytool keychain profile, shared with Camus:
@@ -18,8 +18,8 @@
 #
 # The landing page names the current release, so it is rebuilt and uploaded
 # once the release exists:
-#   LANDING_REPO     path to the talkify-landing checkout
-#                    (default: ../talkify-landing; skipped if it is missing)
+#   LANDING_REPO     path to the applewispr-landing checkout
+#                    (default: ../applewispr-landing; skipped if it is missing)
 
 set -euo pipefail
 
@@ -41,24 +41,24 @@ cd "$REPO_ROOT"
 
 TAG="v$VERSION"
 BUILD_DIR="$REPO_ROOT/.build/release"
-ARCHIVE="$BUILD_DIR/Talkify.xcarchive"
+ARCHIVE="$BUILD_DIR/AppleWispr.xcarchive"
 EXPORT_DIR="$BUILD_DIR/export"
 STAGE_DIR="$BUILD_DIR/dmg"
-DMG="$BUILD_DIR/Talkify-$TAG.dmg"
+DMG="$BUILD_DIR/AppleWispr-$TAG.dmg"
 # The stable-URL copy, made after the versioned one is signed and stapled.
-STABLE_DMG="$BUILD_DIR/Talkify.dmg"
+STABLE_DMG="$BUILD_DIR/AppleWispr.dmg"
 # Sparkle needs its own directory holding only the update ZIP.
 SPARKLE_DIR="$BUILD_DIR/sparkle"
-SPARKLE_ZIP="$SPARKLE_DIR/Talkify-$TAG.zip"
+SPARKLE_ZIP="$SPARKLE_DIR/AppleWispr-$TAG.zip"
 APPCAST="$REPO_ROOT/appcast.xml"
-CASK="$REPO_ROOT/Casks/talkify.rb"
+CASK="$REPO_ROOT/Casks/applewispr.rb"
 TEAM_ID="539293JFA3"
 NOTARY_PROFILE="${NOTARY_PROFILE:-camus-notary}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application: Techzy LLC ($TEAM_ID)}"
-ENTITLEMENTS="$REPO_ROOT/Talkify.entitlements"
+ENTITLEMENTS="$REPO_ROOT/AppleWispr.entitlements"
 # The landing page's checkout, deployed after the release so the site names
 # this version. Only a sibling clone by default; override to point elsewhere.
-LANDING_REPO="${LANDING_REPO:-$REPO_ROOT/../talkify-landing}"
+LANDING_REPO="${LANDING_REPO:-$REPO_ROOT/../applewispr-landing}"
 
 step() { printf '\n\033[1;33m▸ %s\033[0m\n' "$1"; }
 fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1" >&2; exit 1; }
@@ -101,8 +101,8 @@ echo "  version $VERSION, tag $TAG, branch $CURRENT_BRANCH"
 
 step "Tests"
 xcodebuild test \
-  -project Talkify.xcodeproj \
-  -scheme Talkify \
+  -project AppleWispr.xcodeproj \
+  -scheme AppleWispr \
   -destination 'platform=macOS' \
   -quiet
 echo "  suite passed"
@@ -121,12 +121,12 @@ else
   /usr/bin/sed -i '' \
     -e "s/^\([[:space:]]*\)MARKETING_VERSION = .*;$/\1MARKETING_VERSION = $VERSION;/" \
     -e "s/^\([[:space:]]*\)CURRENT_PROJECT_VERSION = .*;$/\1CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/" \
-    Talkify.xcodeproj/project.pbxproj
+    AppleWispr.xcodeproj/project.pbxproj
 
   # Every configuration must agree, or Debug and Release disagree about what
   # version is running.
-  STRAY="$(grep -c "MARKETING_VERSION = $VERSION;" Talkify.xcodeproj/project.pbxproj || true)"
-  TOTAL="$(grep -c "MARKETING_VERSION = " Talkify.xcodeproj/project.pbxproj || true)"
+  STRAY="$(grep -c "MARKETING_VERSION = $VERSION;" AppleWispr.xcodeproj/project.pbxproj || true)"
+  TOTAL="$(grep -c "MARKETING_VERSION = " AppleWispr.xcodeproj/project.pbxproj || true)"
   [[ "$STRAY" == "$TOTAL" ]] || fail "only $STRAY of $TOTAL MARKETING_VERSION entries became $VERSION"
   echo "  marketing $VERSION, build $BUILD_NUMBER ($TOTAL configurations)"
 fi
@@ -135,19 +135,19 @@ step "Archiving Release"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 xcodebuild archive \
-  -project Talkify.xcodeproj \
-  -scheme Talkify \
+  -project AppleWispr.xcodeproj \
+  -scheme AppleWispr \
   -configuration Release \
   -archivePath "$ARCHIVE" \
   -destination 'generic/platform=macOS' \
   -quiet
 
-APP_IN_ARCHIVE="$ARCHIVE/Products/Applications/Talkify.app"
-[[ -d "$APP_IN_ARCHIVE" ]] || fail "archive has no Talkify.app"
+APP_IN_ARCHIVE="$ARCHIVE/Products/Applications/AppleWispr.app"
+[[ -d "$APP_IN_ARCHIVE" ]] || fail "archive has no AppleWispr.app"
 
 mkdir -p "$EXPORT_DIR"
-cp -R "$APP_IN_ARCHIVE" "$EXPORT_DIR/Talkify.app"
-APP="$EXPORT_DIR/Talkify.app"
+cp -R "$APP_IN_ARCHIVE" "$EXPORT_DIR/AppleWispr.app"
+APP="$EXPORT_DIR/AppleWispr.app"
 echo "  archived $(du -sh "$APP" | cut -f1)"
 
 if ! $DRY_RUN; then
@@ -241,13 +241,13 @@ fi
 step "Packaging DMG"
 rm -rf "$STAGE_DIR" "$DMG"
 mkdir -p "$STAGE_DIR"
-cp -R "$APP" "$STAGE_DIR/Talkify.app"
+cp -R "$APP" "$STAGE_DIR/AppleWispr.app"
 ln -s /Applications "$STAGE_DIR/Applications"
 # hdiutil reports "Resource busy" if the freshly copied bundle is still being
 # indexed, so give it a few attempts.
 for attempt in 1 2 3 4 5; do
   if hdiutil create \
-      -volname "Talkify $VERSION" \
+      -volname "AppleWispr $VERSION" \
       -srcfolder "$STAGE_DIR" \
       -ov -format UDZO \
       "$DMG" >/dev/null 2>&1; then
@@ -316,7 +316,7 @@ mkdir -p "$SPARKLE_DIR"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$SPARKLE_ZIP"
 echo "  $(basename "$SPARKLE_ZIP") ($(du -h "$SPARKLE_ZIP" | cut -f1))"
 
-SPARKLE_BIN="$(find "$HOME/Library/Developer/Xcode/DerivedData"/Talkify-*/SourcePackages/artifacts/sparkle/Sparkle/bin \
+SPARKLE_BIN="$(find "$HOME/Library/Developer/Xcode/DerivedData"/AppleWispr-*/SourcePackages/artifacts/sparkle/Sparkle/bin \
   -name generate_appcast 2>/dev/null | head -1)"
 [[ -n "$SPARKLE_BIN" ]] || fail "Sparkle's tools are missing. Build once in Xcode to fetch them."
 SPARKLE_BIN="$(dirname "$SPARKLE_BIN")"
@@ -328,9 +328,9 @@ SPARKLE_BIN="$(dirname "$SPARKLE_BIN")"
 # Only the ZIP is in SPARKLE_DIR: generate_appcast refuses two archives that
 # report the same bundle version, which the DMG would.
 "$SPARKLE_BIN/generate_appcast" \
-  --download-url-prefix "https://github.com/tornikegomareli/Talkify/releases/download/$TAG/" \
-  --link "https://usetalkify.app" \
-  --full-release-notes-url "https://github.com/tornikegomareli/Talkify/releases" \
+  --download-url-prefix "https://github.com/tornikegomareli/AppleWispr/releases/download/$TAG/" \
+  --link "https://useapplewispr.app" \
+  --full-release-notes-url "https://github.com/tornikegomareli/AppleWispr/releases" \
   --maximum-versions 5 \
   -o "$APPCAST" \
   "$SPARKLE_DIR"
@@ -355,7 +355,7 @@ if $DRY_RUN; then
   echo "  copy: $STABLE_DMG"
   echo "  ZIP:  $SPARKLE_ZIP"
   echo "  appcast: $APPCAST (uncommitted)"
-  echo "  cask updated locally; revert with: git checkout -- Casks/talkify.rb"
+  echo "  cask updated locally; revert with: git checkout -- Casks/applewispr.rb"
   exit 0
 fi
 
@@ -364,7 +364,7 @@ fi
 step "Committing and tagging"
 # Stage each path that exists: a single git add with one missing pathspec
 # fails wholesale and would silently stage nothing.
-for path in Casks/talkify.rb Talkify.xcodeproj/project.pbxproj Talkify/Info.plist appcast.xml; do
+for path in Casks/applewispr.rb AppleWispr.xcodeproj/project.pbxproj AppleWispr/Info.plist appcast.xml; do
   [[ -e "$path" ]] && git add "$path"
 done
 if git diff --cached --quiet; then
@@ -373,7 +373,7 @@ else
   git commit -q -m "Release $VERSION"
   echo "  committed $(git diff --name-only HEAD~1 HEAD | tr '\n' ' ')"
 fi
-git tag -a "$TAG" -m "Talkify $VERSION"
+git tag -a "$TAG" -m "AppleWispr $VERSION"
 git push -q origin main
 git push -q origin "$TAG"
 echo "  pushed $TAG"
@@ -385,13 +385,13 @@ PREV_TAG="$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)"
   echo "## Install"
   echo
   echo '```'
-  echo "brew tap tornikegomareli/talkify https://github.com/tornikegomareli/Talkify"
+  echo "brew tap tornikegomareli/applewispr https://github.com/tornikegomareli/AppleWispr"
   # Homebrew 6 will not load a cask from a third-party tap until it is trusted.
-  echo "brew trust --tap tornikegomareli/talkify"
-  echo "brew install --cask talkify"
+  echo "brew trust --tap tornikegomareli/applewispr"
+  echo "brew install --cask applewispr"
   echo '```'
   echo
-  echo "Or download **Talkify.dmg** below. Requires macOS 26 on Apple Silicon."
+  echo "Or download **AppleWispr.dmg** below. Requires macOS 26 on Apple Silicon."
   echo
   echo "## Changes"
   echo
@@ -405,13 +405,13 @@ PREV_TAG="$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)"
 # The ZIP ships alongside the DMG because the appcast's enclosure URL points
 # at it. Without it every existing install would poll a 404 forever.
 gh release create "$TAG" "$DMG" "$STABLE_DMG" "$SPARKLE_ZIP" \
-  --title "Talkify $VERSION" \
+  --title "AppleWispr $VERSION" \
   --notes-file "$NOTES_FILE"
 
 # The feed is only live once the appcast on main names a release that exists,
 # so check the URL Sparkle will actually poll rather than assuming.
 step "Verifying the update feed"
-FEED="https://raw.githubusercontent.com/tornikegomareli/Talkify/main/appcast.xml"
+FEED="https://raw.githubusercontent.com/tornikegomareli/AppleWispr/main/appcast.xml"
 if curl -fsS "$FEED" | grep -q "$TAG"; then
   echo "  $FEED serves $TAG"
 else
@@ -466,24 +466,24 @@ deploy_landing() {
     return 1
   }
   (cd "$LANDING_REPO" && npx wrangler pages deploy out \
-    --project-name=talkify --branch=main >/dev/null) || {
+    --project-name=applewispr --branch=main >/dev/null) || {
     echo "  wrangler could not upload the build."
     return 1
   }
 
-  echo "  usetalkify.app rebuilt; it now names $VERSION"
+  echo "  useapplewispr.app rebuilt; it now names $VERSION"
   return 0
 }
 
 if ! deploy_landing; then
-  echo "  usetalkify.app keeps naming the previous version until it is"
+  echo "  useapplewispr.app keeps naming the previous version until it is"
   echo "  redeployed. Its Download button still resolves to this release."
   echo "  To do it by hand:"
   echo "    cd $LANDING_REPO && npm run build"
-  echo "    npx wrangler pages deploy out --project-name=talkify --branch=main"
+  echo "    npx wrangler pages deploy out --project-name=applewispr --branch=main"
 fi
 
 step "Done"
 echo "  release:  $(gh release view "$TAG" --json url -q .url)"
-echo "  download: https://github.com/tornikegomareli/Talkify/releases/latest/download/Talkify.dmg"
+echo "  download: https://github.com/tornikegomareli/AppleWispr/releases/latest/download/AppleWispr.dmg"
 echo "  feed:     $FEED"
