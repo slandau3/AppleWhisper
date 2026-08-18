@@ -15,6 +15,8 @@ struct HUDSurface<Content: View, Overlays: View>: View {
   static var reducedMotionFade: Animation { .easeOut(duration: 0.12) }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorSchemeContrast) private var contrast
 
   let screen: HUDScreenSnapshot
   let metrics: HUDMetrics
@@ -176,9 +178,16 @@ struct HUDSurface<Content: View, Overlays: View>: View {
 
   /// The Tahoe glass fill, shared by the housing and the fillets so the flare
   /// can never read as a solid patch against a translucent shape.
+  /// Falls back to opaque black when Reduce Transparency is on.
   private var housingFill: some View {
-    Color.black.opacity(0.72)
-      .background(.ultraThinMaterial)
+    Group {
+      if reduceTransparency {
+        Color.black
+      } else {
+        Color.black.opacity(0.72)
+          .background(.ultraThinMaterial)
+      }
+    }
   }
 
   /// The ripple sits between the clip and the shadow: it displaces the
@@ -193,7 +202,17 @@ struct HUDSurface<Content: View, Overlays: View>: View {
     let ripplePlays = !reduceMotion && rippleEnabled
     return housingFill
       .clipShape(housingShape)
-      .overlay(housingShape.stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+      .overlay {
+        if !reduceTransparency {
+          housingShape.stroke(
+            Color.white.opacity(contrast == .increased ? 0.18 : 0.12),
+            lineWidth: 0.5
+          )
+        } else if contrast == .increased {
+          // High-contrast fallback still needs a visible edge when material is gone
+          housingShape.stroke(Color.white.opacity(0.14), lineWidth: 0.5)
+        }
+      }
       .keyframeAnimator(
         initialValue: 0.0,
         trigger: rippleTrigger

@@ -28,7 +28,16 @@ struct DropHUDStyle {
   }
 
   /// The corner every inner panel shares — the well, the card.
-  var innerRadius: CGFloat { 12 * scale }
+  /// Concentric with the outer HUD surface (20*scale): inner = outer − 6*scale
+  /// so the two radii share a centre and the 6 pt inset stays optically even.
+  /// On macOS 26 where ConcentricRectangle / NSView.cornerConfiguration
+  /// .containerConcentric is available, prefer that API; until then compute.
+  var innerRadius: CGFloat {
+    // Outer is HUDMetrics.bottomCornerRadius (20*scale). Subtract the inset
+    // that the card's horizontal padding creates (≈6 pt at 1×) to keep
+    // outer and inner arcs concentric.
+    max(0, metrics.bottomCornerRadius - 6 * scale)
+  }
 
   /// The transcript's icon. `text.document` over `doc.text`: same idea drawn
   /// with the current SF Symbols line weight, and it reads as a page of words

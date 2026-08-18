@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 
 /// The window that hosts the HUD.
 ///
@@ -8,12 +9,14 @@ final class HUDPanel: NSPanel {
   init(contentRect: NSRect, contentView: NSView) {
     super.init(
       contentRect: contentRect,
-      styleMask: [.nonactivatingPanel],
+      styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered,
       defer: false
     )
 
-    level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+    // CGShieldingWindowLevel sits above the menu bar/notch strip and full-screen
+    // apps; fallback to mainMenu + 3 only if the symbol is unavailable.
+    level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
     isOpaque = false
     backgroundColor = .clear
     // The shell draws the design's shadow itself, so window shadow would

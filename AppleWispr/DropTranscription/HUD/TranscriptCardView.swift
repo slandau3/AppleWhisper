@@ -53,6 +53,10 @@ struct TranscriptCardView: View {
     .padding(.horizontal, 14 * style.scale)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background {
+      // Concentric with the outer HUD surface (20*scale) via DropHUDStyle.innerRadius
+      // (bottomCornerRadius − 6*scale). When ConcentricRectangle /
+      // NSView.cornerConfiguration.containerConcentric is available on macOS 26,
+      // prefer that API; see DropHUDStyle for the fallback computation.
       RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
         .fill(.white.opacity(isHovered ? 0.11 : 0.07))
     }
