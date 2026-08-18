@@ -250,7 +250,7 @@ final class DirectDictationController {
 
         permissionWatchTask = nil
         if keyEventMonitor?.start() == true {
-          hudController.showMessage("Talkify is ready")
+          hudController.showMessage("Apple Whisper is ready")
         } else {
           PermissionAlert.requestRelaunch()
         }

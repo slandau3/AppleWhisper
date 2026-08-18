@@ -12,7 +12,7 @@ struct UpdatesSettingsView: View {
     VStack(alignment: .leading, spacing: 18) {
       SettingsCard(title: "Version") {
         SettingsRow(
-          title: "Talkify \(Self.version)",
+          title: "Apple Whisper \(Self.version)",
           description: updater.availableVersion.map { "Version \($0) is available." }
             ?? lastCheckedDescription
         ) {
@@ -60,7 +60,7 @@ struct UpdatesSettingsView: View {
 
   private var lastCheckedDescription: String {
     guard let date = updater.lastCheckedAt else {
-      return "Talkify has not checked for updates yet."
+      return "Apple Whisper has not checked for updates yet."
     }
     return "Last checked \(date.formatted(.relative(presentation: .named)))."
   }

@@ -33,7 +33,7 @@ struct SoundsSettingsView: View {
 
       SettingsSliderRow(
         title: "Volume",
-        description: "The volume of every sound Talkify plays",
+        description: "The volume of every sound Apple Whisper plays",
         value: $settings.dictationSoundVolume,
         range: DictationSoundSettings.volumeRange,
         valueLabel: { "\(Int(($0 * 100).rounded()))%" }

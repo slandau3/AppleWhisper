@@ -19,12 +19,12 @@ enum PermissionAlert {
 
     let alert = NSAlert()
     alert.alertStyle = .informational
-    alert.messageText = "Talkify needs Accessibility"
+    alert.messageText = "Apple Whisper needs Accessibility"
     alert.informativeText = """
-      Turn Talkify on in System Settings → Privacy & Security → \
-      Accessibility, so Talkify can put your words into the app you were typing in.
+      Turn Apple Whisper on in System Settings → Privacy & Security → \
+      Accessibility, so Apple Whisper can put your words into the app you were typing in.
 
-      macOS only applies this when Talkify starts, so reopen it once you have \
+      macOS only applies this when Apple Whisper starts, so reopen it once you have \
       granted the permission.
       """
     alert.addButton(withTitle: "Open Settings")
@@ -48,9 +48,9 @@ enum PermissionAlert {
 
     let alert = NSAlert()
     alert.alertStyle = .informational
-    alert.messageText = "Reopen Talkify to finish"
+    alert.messageText = "Reopen Apple Whisper to finish"
     alert.informativeText = """
-      The permission is granted. macOS applies it to Talkify only when the app \
+      The permission is granted. macOS applies it to Apple Whisper only when the app \
       starts, so the dictation key stays inactive until you reopen it.
       """
     alert.addButton(withTitle: "Quit and Reopen")

@@ -61,7 +61,7 @@ struct ReadAloudSettingsView: View {
         if personalVoiceStatus == .notDetermined {
           SettingsRow(
             title: "Personal Voice",
-            description: "Let Talkify read text in your own trained voice"
+            description: "Let Apple Whisper read text in your own trained voice"
           ) {
             Button("Allow Personal Voice") {
               Task {
@@ -78,9 +78,9 @@ struct ReadAloudSettingsView: View {
       // has no API, so this stays a footnote rather than a feature row.
       VStack(alignment: .leading, spacing: 2) {
         Text(
-          "Talkify can also speak in a voice trained on your own "
+          "Apple Whisper can also speak in a voice trained on your own "
             + "speech: create a Personal Voice in System Settings → "
-            + "Accessibility, then allow Talkify to use it."
+            + "Accessibility, then allow Apple Whisper to use it."
         )
         .font(.caption)
         .foregroundStyle(.white.opacity(contrast == .increased ? 0.7 : 0.45))
@@ -100,7 +100,7 @@ struct ReadAloudSettingsView: View {
   private func playPreview() {
     previewSynthesizer.stopSpeaking(at: .immediate)
     let utterance = AVSpeechUtterance(
-      string: "Hi! This is how Talkify will read your text out loud."
+      string: "Hi! This is how Apple Whisper will read your text out loud."
     )
     if !settings.readAloudVoiceID.isEmpty,
      let voice = AVSpeechSynthesisVoice(identifier: settings.readAloudVoiceID) {

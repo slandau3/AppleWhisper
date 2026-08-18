@@ -17,7 +17,7 @@ struct SettingsWindowTests {
       updater: SparkleUpdaterService()
     )
     let window = try #require(controller.window)
-    #expect(window.title == "Talkify Settings")
+    #expect(window.title == "Apple Whisper Settings")
     #expect(window.styleMask.contains(.borderless))
     #expect(!window.styleMask.contains(.resizable))
     #expect(window.level == .normal)
@@ -29,8 +29,8 @@ struct SettingsWindowTests {
 
   @Test func settingsSectionsStayFocusedOnImplementedFeatures() {
     let expected: [SettingsSection] = [
-      .appearance, .sounds, .dropTranscription, .readAloud, .language, .shortcuts,
-      .updates, .insights,
+      .appearance, .sounds, .textStyle, .dropTranscription, .readAloud, .language,
+      .shortcuts, .updates, .insights,
     ]
     #expect(SettingsSection.allCases == expected)
     #expect(SettingsSectionGroup.settings.sections == expected)
