@@ -17,14 +17,16 @@ struct SettingsWindowTests {
       updater: SparkleUpdaterService()
     )
     let window = try #require(controller.window)
-    #expect(window.title == "AppleWispr Settings")
-    #expect(window.styleMask.contains(.borderless))
-    #expect(!window.styleMask.contains(.resizable))
+    #expect(window.title == "Settings")
+    #expect(window.styleMask.contains(.titled))
+    #expect(window.styleMask.contains(.closable))
+    #expect(window.styleMask.contains(.resizable))
+    #expect(window.styleMask.contains(.fullSizeContentView))
+    #expect(window.styleMask != .borderless)
     #expect(window.level == .normal)
-    #expect(!window.isOpaque)
     #expect(!window.isReleasedWhenClosed)
-    #expect(window.contentRect(forFrameRect: window.frame).size == NSSize(width: 860, height: 600))
-    #expect(window.minSize == window.maxSize)
+    #expect(window.minSize == NSSize(width: 660, height: 540))
+    #expect(window.maxSize.width > 10000)
   }
 
   @Test func settingsSectionsStayFocusedOnImplementedFeatures() {
