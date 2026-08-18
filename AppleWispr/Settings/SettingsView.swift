@@ -237,6 +237,8 @@ private struct SettingsContent: View {
           SoundsSettingsView(settings: settings, sounds: sounds)
         case .textStyle:
           TextStyleSettingsView(settings: settings)
+        case .dictionary:
+          DictionarySettingsView(settings: settings)
         case .dropTranscription:
           DropTranscriptionSettingsView(settings: settings)
         case .readAloud:

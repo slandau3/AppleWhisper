@@ -29,7 +29,7 @@ struct SettingsWindowTests {
 
   @Test func settingsSectionsStayFocusedOnImplementedFeatures() {
     let expected: [SettingsSection] = [
-      .appearance, .sounds, .textStyle, .dropTranscription, .readAloud, .language,
+      .appearance, .sounds, .textStyle, .dictionary, .dropTranscription, .readAloud, .language,
       .shortcuts, .updates, .insights,
     ]
     #expect(SettingsSection.allCases == expected)

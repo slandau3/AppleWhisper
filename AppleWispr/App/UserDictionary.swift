@@ -71,6 +71,10 @@ struct UserDictionary: Equatable, Codable, Sendable {
     vocabulary.append(trimmed)
   }
 
+  mutating func removeVocabulary(_ word: String) {
+    vocabulary.removeAll { $0.compare(word, options: .caseInsensitive) == .orderedSame }
+  }
+
   mutating func addReplacement(heard: String, written: String) {
     let trimmedHeard = heard.trimmingCharacters(in: .whitespacesAndNewlines)
     let trimmedWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -80,5 +84,9 @@ struct UserDictionary: Equatable, Codable, Sendable {
       $0.heard.compare(trimmedHeard, options: .caseInsensitive) == .orderedSame
     }) else { return }
     replacements.append(Replacement(heard: trimmedHeard, written: trimmedWritten))
+  }
+
+  mutating func removeReplacement(id: UUID) {
+    replacements.removeAll { $0.id == id }
   }
 }
