@@ -410,26 +410,61 @@ private struct RhythmCard: View {
   }
 
   var body: some View {
-    InsightChartSurface(
+    // Ensure today is always visible — even with 0 words — via a faint background
+    let maxWords = weekdayTotals.map(\.words).max() ?? 1
+    let calendar = UsageMetrics.localCalendar()
+    let todayWeekday = calendar.component(.weekday, from: Date())
+    let todayLabel = calendar.shortWeekdaySymbols[todayWeekday - 1]
+
+    return InsightChartSurface(
       title: "Rhythm",
       symbol: "clock",
       tint: InsightsPalette.time,
       subtitle: busiest.map { "Busiest · \($0)" } ?? "No weekday data yet"
     ) {
-      Chart(weekdayTotals, id: \.label) { item in
-        BarMark(
-          x: .value("Words", item.words),
-          y: .value("Weekday", item.label)
-        )
-        .foregroundStyle(InsightsPalette.time.opacity(item.words > 0 ? 0.9 : 0.18))
-        .cornerRadius(4)
+      Chart {
+        // Background faint bars so every weekday (including today) is visible
+        ForEach(weekdayTotals, id: \.label) { item in
+          BarMark(
+            x: .value("Words", maxWords),
+            y: .value("Weekday", item.label)
+          )
+          .foregroundStyle(Color.secondary.opacity(0.08))
+          .cornerRadius(4)
+        }
+        ForEach(weekdayTotals, id: \.label) { item in
+          BarMark(
+            x: .value("Words", item.words),
+            y: .value("Weekday", item.label)
+          )
+          .foregroundStyle(
+            item.label == todayLabel
+              ? InsightsPalette.time // today always solid, even if 0 via min width
+              : InsightsPalette.time.opacity(item.words > 0 ? 0.9 : 0.0)
+          )
+          .cornerRadius(4)
+          .annotation(position: .trailing) {
+            if item.label == todayLabel && item.words == 0 {
+              Text("today · 0").font(.caption2).foregroundStyle(.secondary)
+            }
+          }
+        }
+        // Ensure zero still draws a sliver for today
+        ForEach(weekdayTotals.filter { $0.label == todayLabel && $0.words == 0 }, id: \.label) { _ in
+          BarMark(
+            x: .value("Words", Double(maxWords) * 0.06),
+            y: .value("Weekday", todayLabel)
+          )
+          .foregroundStyle(InsightsPalette.time.opacity(0.35))
+          .cornerRadius(4)
+        }
       }
       .chartXAxis(.hidden)
       .chartYAxis {
         AxisMarks { value in
           AxisValueLabel {
             if let label = value.as(String.self) {
-              Text(label).font(.caption).foregroundStyle(.secondary)
+              Text(label).font(.caption).foregroundStyle(label == todayLabel ? .primary : .secondary)
             }
           }
         }

@@ -41,34 +41,36 @@ struct TextStyleSettingsView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
-      SettingsCard(title: "Profile") {
-        SettingsPickerRow(
-          title: "Active profile",
-          description: "Swap Whisper Flow–style presets — affects next dictation",
-          options: TextStyleProfile.allCases,
-          optionLabel: { $0.displayName },
-          selection: $settings.textStyleProfile
-        )
-
-        // Show what the profile does
-        if let profile = TextStyleProfile(rawValue: settings.textStyleProfile.rawValue) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(profile.description)
-              .font(.caption)
-              .foregroundStyle(.secondary)
-            if !profile.prompt.isEmpty {
-              Text("Prompt: \(profile.prompt)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .textSelection(.enabled)
-            } else if profile == .custom, !settings.customPrompt.isEmpty {
-              Text("Prompt: \(settings.customPrompt)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .textSelection(.enabled)
+      SettingsCard(title: "Profile — Whisper Flow style") {
+        Text("Pick how LocalWispr formats your dictation — like Wispr Flow Styles")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+          ForEach(TextStyleProfile.allCases) { profile in
+            let isSelected = settings.textStyleProfile == profile
+            let example: String = {
+              switch profile {
+              case .off: return "\"So um hey Steve, like...\" (raw)"
+              case .casual: return "\"Hey Steve are you free tomorrow\""
+              case .veryCasual: return "\"hey steve are you free tomorrow\""
+              case .custom: return settings.customPrompt.isEmpty ? "\"(your prompt)\"" : "\"\(settings.customPrompt.prefix(24))…\""
+              }
+            }()
+            VStack(alignment: .leading, spacing: 6) {
+              Text(profile.displayName).font(.callout.weight(.semibold))
+              Text(profile.description).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+              Text(example).font(.caption2).foregroundStyle(.tertiary).lineLimit(2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(
+              RoundedRectangle(cornerRadius: 10).fill(isSelected ? Color.accentColor.opacity(0.18) : Color.white.opacity(0.06))
+            )
+            .overlay(
+              RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : Color.white.opacity(0.1), lineWidth: isSelected ? 2 : 1)
+            )
+            .onTapGesture { settings.textStyleProfile = profile }
           }
-          .padding(.top, 4)
         }
 
         if settings.textStyleProfile == .custom {
