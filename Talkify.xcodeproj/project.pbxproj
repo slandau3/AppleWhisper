@@ -21,7 +21,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		9E87DA66302384C5007A1A70 /* Talkify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Talkify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9E87DA66302384C5007A1A70 /* Talkify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LocalWispr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9E87DA73302384C5007A1A70 /* TalkifyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TalkifyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -373,8 +373,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tgomareli.Talkify;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.LocalWispr;
+				PRODUCT_NAME = LocalWispr;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = NO;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
@@ -414,8 +414,8 @@
 				);
 				LLVM_LTO = YES_THIN;
 				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.tgomareli.Talkify;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.LocalWispr;
+				PRODUCT_NAME = LocalWispr;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				STRIP_INSTALLED_PRODUCT = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = NO;
@@ -446,7 +446,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Talkify.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Talkify";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LocalWispr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LocalWispr";
 			};
 			name = Debug;
 		};
@@ -469,7 +469,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Talkify.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Talkify";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LocalWispr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LocalWispr";
 			};
 			name = Release;
 		};
