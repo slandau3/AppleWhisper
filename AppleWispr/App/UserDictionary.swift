@@ -3,9 +3,9 @@ import Foundation
 /// The user's global dictionary: words the recognizer should spell right and
 /// corrections applied to every transcript. Caps live here, not in the view,
 /// so the rules are testable and the UI cannot break them.
-struct UserDictionary: Equatable, Codable {
-  struct Replacement: Equatable, Codable, Identifiable {
-    var id: UUID = UUID()
+struct UserDictionary: Equatable, Codable, Sendable {
+  struct Replacement: Equatable, Codable, Identifiable, Sendable {
+    let id: UUID
     /// What the recognizer writes today.
     var heard: String
     /// What it should write instead.
@@ -16,6 +16,11 @@ struct UserDictionary: Equatable, Codable {
       self.heard = heard
       self.written = written
     }
+
+    static func == (lhs: Replacement, rhs: Replacement) -> Bool {
+      lhs.heard.caseInsensitiveCompare(rhs.heard) == .orderedSame
+        && lhs.written.caseInsensitiveCompare(rhs.written) == .orderedSame
+    }
   }
 
   static let vocabularyCap = 100
@@ -25,6 +30,38 @@ struct UserDictionary: Equatable, Codable {
   private(set) var replacements: [Replacement] = []
   /// Matches whole words only, so "you" never rewrites inside "your".
   var replacementsWholeWords: Bool = true
+
+  private enum CodingKeys: String, CodingKey {
+    case vocabulary
+    case replacements
+    case replacementsWholeWords
+  }
+
+  init() {}
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let decodedVocabulary = try container.decodeIfPresent([String].self, forKey: .vocabulary) ?? []
+    let decodedReplacements = try container.decodeIfPresent([Replacement].self, forKey: .replacements) ?? []
+    let decodedWholeWords = try container.decodeIfPresent(Bool.self, forKey: .replacementsWholeWords) ?? true
+    let filteredVocabulary = decodedVocabulary
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+    vocabulary = Array(filteredVocabulary.prefix(Self.vocabularyCap))
+    let filteredReplacements = decodedReplacements.filter {
+      !$0.heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        && !$0.written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    replacements = Array(filteredReplacements.prefix(Self.replacementsCap))
+    replacementsWholeWords = decodedWholeWords
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(vocabulary, forKey: .vocabulary)
+    try container.encode(replacements, forKey: .replacements)
+    try container.encode(replacementsWholeWords, forKey: .replacementsWholeWords)
+  }
 
   mutating func addVocabulary(_ word: String) {
     let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
