@@ -17,6 +17,8 @@ struct ShortcutsSettingsView: View {
   @State private var armed: Role?
   @State private var picked: [Int64] = []
 
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Built once: a publisher constructed inside `body` is a new subscription
@@ -66,16 +68,21 @@ struct ShortcutsSettingsView: View {
     .frame(maxWidth: .infinity, alignment: .center)
     .padding(.vertical, 18)
     .padding(.horizontal, 16)
-    .background(
-      SettingsTheme.card,
-      in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-    )
+    .background {
+      if reduceTransparency {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(Color(nsColor: .controlBackgroundColor))
+      } else {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(.regularMaterial)
+      }
+    }
     .overlay {
       // Armed, the border lights: nothing else on screen says the drawing
       // just became something you can click.
       RoundedRectangle(cornerRadius: 16, style: .continuous)
         .stroke(
-          isArmed ? SettingsTheme.accent.opacity(0.85) : .white.opacity(0.09),
+          isArmed ? SettingsTheme.accent.opacity(0.85) : Color.primary.opacity(contrast == .increased ? 0.18 : 0.08),
           lineWidth: isArmed ? 1.5 : 1
         )
     }

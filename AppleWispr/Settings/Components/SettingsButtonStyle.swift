@@ -6,13 +6,13 @@ struct SettingsButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 12, weight: .semibold))
-      .foregroundStyle(.white)
+      .font(.caption.weight(.semibold))
+      .foregroundStyle(.primary)
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
-      .background(.white.opacity(configuration.isPressed ? 0.18 : 0.1), in: Capsule())
+      .background(Color.primary.opacity(configuration.isPressed ? 0.16 : 0.08), in: Capsule())
       .overlay {
-        Capsule().stroke(.white.opacity(0.12), lineWidth: 1)
+        Capsule().stroke(Color.primary.opacity(0.12), lineWidth: 1)
       }
       .scaleEffect(configuration.isPressed ? 0.97 : 1)
       .opacity(isEnabled ? 1 : 0.45)

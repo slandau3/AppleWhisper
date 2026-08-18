@@ -52,7 +52,7 @@ struct UpdatesSettingsView: View {
           + "verification is discarded."
       )
       .font(.caption)
-      .foregroundStyle(.white.opacity(contrast == .increased ? 0.7 : 0.45))
+      .foregroundStyle(.secondary)
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, 6)
     }

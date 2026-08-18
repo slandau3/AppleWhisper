@@ -72,7 +72,7 @@ private struct ActiveSessionNotice: View {
       Image(systemName: "info.circle.fill")
         .foregroundStyle(SettingsTheme.accent)
       Text("Changes apply to the next Direct Dictation session.")
-        .font(.system(size: 12, weight: .medium))
+        .font(.caption.weight(.medium))
         .foregroundStyle(.secondary)
       Spacer()
     }
@@ -108,7 +108,7 @@ private struct SettingsContent: View {
         VStack(alignment: .leading, spacing: 24) {
           VStack(alignment: .leading, spacing: 6) {
             Text(section.title)
-              .font(.system(size: 26, weight: .semibold, design: .rounded))
+              .font(.system(.title2, design: .rounded, weight: .semibold))
             Text(section.subtitle)
               .font(.subheadline)
               .foregroundStyle(.secondary)

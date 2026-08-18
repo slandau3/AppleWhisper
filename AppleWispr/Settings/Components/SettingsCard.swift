@@ -7,13 +7,14 @@ struct SettingsCard<Content: View>: View {
   @ViewBuilder let content: Content
 
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text(title)
-        .font(.system(size: 11, weight: .semibold))
+        .font(.caption.weight(.semibold))
         .tracking(0.6)
-        .foregroundStyle(.white.opacity(contrast == .increased ? 0.7 : 0.44))
+        .foregroundStyle(.secondary)
         .padding(.horizontal, 16)
         .padding(.top, 14)
         .padding(.bottom, 4)
@@ -24,10 +25,18 @@ struct SettingsCard<Content: View>: View {
       .padding(.horizontal, 16)
       .padding(.bottom, 8)
     }
-    .background(SettingsTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background {
+      if reduceTransparency {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(Color(nsColor: .controlBackgroundColor))
+      } else {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(.regularMaterial)
+      }
+    }
     .overlay {
       RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .stroke(.white.opacity(contrast == .increased ? 0.22 : 0.09), lineWidth: 1)
+        .stroke(Color.primary.opacity(contrast == .increased ? 0.18 : 0.08), lineWidth: 1)
     }
   }
 }

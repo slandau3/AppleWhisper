@@ -53,7 +53,7 @@ struct KeyboardMapView: View {
       .overlay {
         Text(caption(for: key))
           .font(.system(size: unit * 0.34, weight: .medium))
-          .foregroundStyle(strongest == nil ? .white.opacity(0.4) : .white)
+          .foregroundStyle(strongest == nil ? Color.primary.opacity(0.45) : .white)
           .lineLimit(1)
           .minimumScaleFactor(0.5)
           .padding(.horizontal, 2)
@@ -72,7 +72,7 @@ struct KeyboardMapView: View {
     guard let highlight else {
       return AnyShapeStyle(
         LinearGradient(
-          colors: [Color(white: 0.13), Color(white: 0.09)],
+          colors: [Color(nsColor: .controlBackgroundColor), Color(nsColor: .windowBackgroundColor)],
           startPoint: .top,
           endPoint: .bottom
         )
@@ -82,7 +82,7 @@ struct KeyboardMapView: View {
   }
 
   private func border(for highlight: Highlight?) -> AnyShapeStyle {
-    guard let highlight else { return AnyShapeStyle(Color.white.opacity(0.06)) }
+    guard let highlight else { return AnyShapeStyle(Color.primary.opacity(0.08)) }
     return AnyShapeStyle(highlight.color.opacity(highlight.isEmphasized ? 1 : 0.5))
   }
 

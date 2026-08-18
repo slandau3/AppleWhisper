@@ -12,11 +12,11 @@ struct SettingsRow<Control: View>: View {
     HStack(spacing: 16) {
       VStack(alignment: .leading, spacing: 4) {
         Text(title)
-          .font(.system(size: 13, weight: .medium))
+          .font(.subheadline.weight(.medium))
         if !description.isEmpty {
           Text(description)
             .font(.caption)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -26,7 +26,7 @@ struct SettingsRow<Control: View>: View {
     .padding(.vertical, 13)
     .overlay(alignment: .bottom) {
       Rectangle()
-        .fill(.white.opacity(contrast == .increased ? 0.16 : 0.07))
+        .fill(Color.primary.opacity(contrast == .increased ? 0.14 : 0.06))
         .frame(height: 1)
     }
   }
@@ -76,9 +76,9 @@ struct SettingsSliderRow: View {
           .accessibilityLabel(title)
           .accessibilityValue(valueLabel(displayedValue))
         Text(valueLabel(displayedValue))
-          .font(.system(size: 12, weight: .medium))
+          .font(.caption.weight(.medium))
           .monospacedDigit()
-          .foregroundStyle(.white.opacity(0.62))
+          .foregroundStyle(.secondary)
           .frame(width: 36, alignment: .trailing)
       }
       .frame(width: controlWidth)

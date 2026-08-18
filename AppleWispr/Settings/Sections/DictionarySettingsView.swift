@@ -61,7 +61,7 @@ struct DictionarySettingsView: View {
               removeVocabulary(word)
             } label: {
               Image(systemName: "trash")
-                .font(.system(size: 11, weight: .medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .background(Color.primary.opacity(0.06), in: Circle())
@@ -127,7 +127,7 @@ struct DictionarySettingsView: View {
               .lineLimit(1)
               .foregroundStyle(.secondary)
             Image(systemName: "arrow.right")
-              .font(.system(size: 9, weight: .medium))
+              .font(.caption2.weight(.medium))
               .foregroundStyle(.tertiary)
             Text(replacement.written)
               .lineLimit(1)
@@ -137,7 +137,7 @@ struct DictionarySettingsView: View {
               removeReplacement(id: replacement.id)
             } label: {
               Image(systemName: "trash")
-                .font(.system(size: 11, weight: .medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .background(Color.primary.opacity(0.06), in: Circle())

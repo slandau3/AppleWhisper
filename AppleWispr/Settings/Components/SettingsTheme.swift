@@ -6,9 +6,15 @@ import SwiftUI
 /// (CONTEXT.md: Settings navigation uses a fixed accent; Glow palettes never
 /// recolor the shell).
 enum SettingsTheme {
-  static let background = Color(red: 0.025, green: 0.027, blue: 0.035)
-  static let sidebar = Color(red: 0.035, green: 0.038, blue: 0.049)
-  static let card = Color(red: 0.065, green: 0.069, blue: 0.087)
+  /// Semantic system surfaces — adapt to light/dark, Increase Contrast
+  /// and Reduce Transparency via the system. Hard-coded dark RGB removed
+  /// per Liquid Glass/HIG; only accent remains custom.
+  static var background: Color { Color(nsColor: .windowBackgroundColor) }
+  static var sidebar: Color { Color(nsColor: .windowBackgroundColor) }
+  static var card: Color { Color(nsColor: .controlBackgroundColor) }
+  /// Preferred material for cards when transparency is allowed; the view
+  /// falls back to `card` when Reduce Transparency is on.
+  static var cardMaterial: Material { .regularMaterial }
   static let accent = Color(nsColor: accentColor)
   /// The same blue for the places that draw into an `NSImage` rather than into
   /// SwiftUI — the status item's icons. Defined once here so the two can never

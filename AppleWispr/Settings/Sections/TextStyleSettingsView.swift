@@ -69,29 +69,29 @@ struct TextStyleSettingsView: View {
           HStack(spacing: 8) {
             Image(systemName: "waveform").foregroundStyle(SettingsTheme.accent)
             Text("Try it — hold fn and speak, or read the preview")
-              .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+              .font(.caption.weight(.medium)).foregroundStyle(.secondary)
             Spacer()
-            Text(profile.displayName).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 8).padding(.vertical, 4).background(SettingsTheme.accent.opacity(0.14), in: Capsule()).foregroundStyle(SettingsTheme.accent)
+            Text(profile.displayName).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 4).background(SettingsTheme.accent.opacity(0.14), in: Capsule()).foregroundStyle(SettingsTheme.accent)
           }
 
           VStack(spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-              Image(systemName: "mic.fill").font(.system(size: 11)).foregroundStyle(.secondary).padding(.top, 2)
-              Text("\"\(input)\"").font(.system(size: 13)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+              Image(systemName: "mic.fill").font(.caption).foregroundStyle(.secondary).padding(.top, 2)
+              Text("\"\(input)\"").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
-              Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
-              Image(systemName: "arrow.down").font(.system(size: 10, weight: .bold)).foregroundStyle(SettingsTheme.accent)
-              Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
+              Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+              Image(systemName: "arrow.down").font(.caption2.weight(.bold)).foregroundStyle(SettingsTheme.accent)
+              Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
             }
             HStack(alignment: .top, spacing: 10) {
-              Image(systemName: profile.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(SettingsTheme.accent).padding(.top, 2)
-              Text("\"\(output)\"").font(.system(size: 15, weight: .medium)).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+              Image(systemName: profile.icon).font(.caption.weight(.semibold)).foregroundStyle(SettingsTheme.accent).padding(.top, 2)
+              Text("\"\(output)\"").font(.headline.weight(.medium)).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
             }
           }
           .padding(14)
-          .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-          .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
+          .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 0.5))
         }
         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
       }
@@ -119,7 +119,7 @@ struct TextStyleSettingsView: View {
           if settings.textStyleProfile == .custom {
             TextField("e.g. Rewrite casual, keep meaning, no emojis", text: $settings.customPrompt)
               .textFieldStyle(.roundedBorder)
-              .font(.system(size: 13))
+              .font(.callout)
           }
           Text("Per-app Styles (Slack → Very Casual, Mail → Formal) coming next — like Wispr Flow. This build uses one global profile.")
             .font(.caption)

@@ -62,9 +62,9 @@ struct LanguageSettingsView: View {
                 .progressViewStyle(.linear)
                 .frame(width: 120)
               Text("\(Int(download.fraction * 100))%")
-                .font(.system(size: 12, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.6))
+                .font(.caption.monospacedDigit())
+                .fontDesign(.rounded)
+                .foregroundStyle(.secondary)
             }
           }
         }
@@ -78,7 +78,7 @@ struct LanguageSettingsView: View {
             + "runs on device like the rest."
         )
         .font(.caption)
-        .foregroundStyle(.white.opacity(contrast == .increased ? 0.7 : 0.45))
+        .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       }
       .padding(.horizontal, 6)

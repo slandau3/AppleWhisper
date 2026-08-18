@@ -612,15 +612,24 @@ private struct ActivityLegend: View {
 
 private struct InsightsCardModifier: ViewModifier {
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   func body(content: Content) -> some View {
     content
       .padding(12)
-      .background(SettingsTheme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      .background {
+        if reduceTransparency {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Color(nsColor: .controlBackgroundColor))
+        } else {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(.regularMaterial)
+        }
+      }
       .overlay {
         RoundedRectangle(cornerRadius: 8, style: .continuous)
           .stroke(
-            .white.opacity(contrast == .increased ? 0.18 : 0.07),
+            Color.primary.opacity(contrast == .increased ? 0.16 : 0.06),
             lineWidth: 0.5
           )
       }

@@ -36,11 +36,11 @@ struct ShortcutRow: View {
 
       VStack(alignment: .leading, spacing: 3) {
         Text(title)
-          .font(.system(size: 13, weight: .medium))
-          .foregroundStyle(.white)
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(.primary)
         Text(isRecording ? armedPrompt : description)
-          .font(.system(size: 11.5))
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+          .font(.caption)
+          .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
           .multilineTextAlignment(.leading)
       }
@@ -56,7 +56,7 @@ struct ShortcutRow: View {
     .contentShape(Rectangle())
     .overlay(alignment: .bottom) {
       Rectangle()
-        .fill(.white.opacity(contrast == .increased ? 0.16 : 0.07))
+        .fill(Color.primary.opacity(contrast == .increased ? 0.14 : 0.06))
         .frame(height: 1)
     }
   }
@@ -71,7 +71,7 @@ struct ShortcutRow: View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
     return Text(symbol)
       .font(.system(size: symbol.count > 2 ? 10 : 13, weight: .medium))
-      .foregroundStyle(isArmed ? accent : .white.opacity(0.9))
+      .foregroundStyle(isArmed ? accent : Color.primary.opacity(0.9))
       .lineLimit(1)
       .minimumScaleFactor(0.6)
       .padding(.horizontal, 4)
@@ -79,7 +79,7 @@ struct ShortcutRow: View {
       .background(
         shape.fill(
           LinearGradient(
-            colors: [Color(white: 0.16), Color(white: 0.11)],
+            colors: [Color(nsColor: .controlBackgroundColor), Color(nsColor: .windowBackgroundColor)],
             startPoint: .top,
             endPoint: .bottom
           )
@@ -87,7 +87,7 @@ struct ShortcutRow: View {
       )
       .overlay {
         shape.strokeBorder(
-          isArmed ? accent.opacity(0.8) : .white.opacity(0.1),
+          isArmed ? accent.opacity(0.8) : Color.primary.opacity(0.1),
           lineWidth: 1
         )
       }

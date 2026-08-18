@@ -83,7 +83,7 @@ struct ReadAloudSettingsView: View {
             + "Accessibility, then allow AppleWispr to use it."
         )
         .font(.caption)
-        .foregroundStyle(.white.opacity(contrast == .increased ? 0.7 : 0.45))
+        .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
 
         Button("Open Personal Voice settings…") {

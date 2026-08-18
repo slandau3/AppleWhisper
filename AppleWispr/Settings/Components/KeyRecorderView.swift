@@ -142,17 +142,17 @@ struct KeyRecorderCapsule: View {
 
   var body: some View {
     Text(isRecording ? "Press keys…" : title)
-      .font(.system(size: 12, weight: .semibold))
-      .foregroundStyle(isRecording ? SettingsTheme.accent : .white)
+      .font(.caption.weight(.semibold))
+      .foregroundStyle(isRecording ? SettingsTheme.accent : Color.primary)
       .frame(minWidth: 96)
       .padding(.horizontal, 12)
       .padding(.vertical, 8)
-      .background(.white.opacity(isRecording ? 0.14 : 0.08), in: Capsule())
+      .background(Color.primary.opacity(isRecording ? 0.12 : 0.06), in: Capsule())
       .overlay {
         Capsule().stroke(
           isRecording
             ? SettingsTheme.accent.opacity(0.7)
-            : .white.opacity(contrast == .increased ? 0.3 : 0.12),
+            : Color.primary.opacity(contrast == .increased ? 0.28 : 0.12),
           lineWidth: 1
         )
       }

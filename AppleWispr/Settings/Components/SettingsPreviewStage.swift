@@ -10,6 +10,7 @@ import SwiftUI
 /// with a different shape inside it.
 struct SettingsPreviewStage<HUD: View>: View {
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   let title: String
@@ -21,10 +22,10 @@ struct SettingsPreviewStage<HUD: View>: View {
       HStack {
         VStack(alignment: .leading, spacing: 3) {
           Text(title)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.headline)
           Text(subtitle)
             .font(.caption)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+            .foregroundStyle(.secondary)
         }
         Spacer()
         Circle()
@@ -55,10 +56,18 @@ struct SettingsPreviewStage<HUD: View>: View {
       }
     }
     .padding(16)
-    .background(SettingsTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background {
+      if reduceTransparency {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(Color(nsColor: .controlBackgroundColor))
+      } else {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .fill(.regularMaterial)
+      }
+    }
     .overlay {
       RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .stroke(.white.opacity(contrast == .increased ? 0.22 : 0.1), lineWidth: 1)
+        .stroke(Color.primary.opacity(contrast == .increased ? 0.18 : 0.08), lineWidth: 1)
     }
   }
 
