@@ -299,6 +299,7 @@ struct DictationSessionSettings: Equatable {
   let casualRewriteEnabled: Bool
   let textStyleProfile: TextStyleProfile
   let customPrompt: String
+  let dictionaryVocabulary: [String]
 
   var resolvedPrompt: String? {
     switch textStyleProfile {
@@ -346,6 +347,7 @@ struct DictationSessionSettings: Equatable {
     casualRewriteEnabled = settings.casualRewriteEnabled
     textStyleProfile = settings.textStyleProfile
     customPrompt = settings.customPrompt
+    dictionaryVocabulary = settings.dictionary.vocabulary
   }
 }
 

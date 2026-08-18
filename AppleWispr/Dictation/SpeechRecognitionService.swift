@@ -81,7 +81,7 @@ actor SpeechRecognitionService {
 
   private struct PreparedSession: @unchecked Sendable {
     let locale: Locale
-    let transcriber: SpeechTranscriber
+    let transcriber: DictationTranscriber
     let analyzer: SpeechAnalyzer
     let audioFormat: AVAudioFormat
   }
@@ -135,7 +135,7 @@ actor SpeechRecognitionService {
   /// picked produces fluent nonsense instead of an error (CONTEXT.md).
   func supportedLocale(identifier: String) async -> Locale? {
     guard !identifier.isEmpty else { return nil }
-    return await SpeechTranscriber.supportedLocale(
+    return await DictationTranscriber.supportedLocale(
       equivalentTo: Locale(identifier: identifier)
     )
   }
@@ -201,6 +201,7 @@ actor SpeechRecognitionService {
 
   func start(
     locale: Locale,
+    dictionaryVocabulary: [String] = [],
     updateHandler: @escaping @Sendable (Update) -> Void,
     failureHandler: @escaping @Sendable (String) -> Void,
     levelHandler: (@Sendable (Float) -> Void)? = nil
@@ -210,6 +211,11 @@ actor SpeechRecognitionService {
     }
 
     let prepared = try await takePreparedSession(locale: locale)
+    if !dictionaryVocabulary.isEmpty {
+      let context = AnalysisContext()
+      context.contextualStrings[.general] = dictionaryVocabulary
+      try await prepared.analyzer.setContext(context)
+    }
     try Task.checkCancellation()
     let (stream, continuation) = AsyncStream.makeStream(
       of: AnalyzerInput.self,
@@ -322,20 +328,15 @@ actor SpeechRecognitionService {
       throw RecognitionError.unavailable
     }
 
-    guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requestedLocale) else {
+    guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: requestedLocale) else {
       throw RecognitionError.unsupportedLocale
     }
 
     try await reserve(locale: locale)
 
-    let transcriber = SpeechTranscriber(
+    let transcriber = DictationTranscriber(
       locale: locale,
-      transcriptionOptions: [],
-      // fastResults biases the transcriber towards responsiveness so
-      // the live draft streams while the user is still speaking,
-      // instead of appearing only at pauses.
-      reportingOptions: [.volatileResults, .fastResults],
-      attributeOptions: []
+      preset: .progressiveLongDictation
     )
 
     // Only a missing model produces a request, so this is the one branch that
@@ -393,17 +394,17 @@ actor SpeechRecognitionService {
   /// The language to use when the user has never chosen one: the Mac's own,
   /// then English, then whatever Apple Speech supports at all.
   private func defaultLocale() async throws -> Locale {
-    if let currentLocale = await SpeechTranscriber.supportedLocale(equivalentTo: .current) {
+    if let currentLocale = await DictationTranscriber.supportedLocale(equivalentTo: .current) {
       return currentLocale
     }
 
-    if let englishLocale = await SpeechTranscriber.supportedLocale(
+    if let englishLocale = await DictationTranscriber.supportedLocale(
       equivalentTo: Locale(identifier: "en-US")
     ) {
       return englishLocale
     }
 
-    guard let firstLocale = await SpeechTranscriber.supportedLocales.first else {
+    guard let firstLocale = await DictationTranscriber.supportedLocales.first else {
       throw RecognitionError.unsupportedLocale
     }
     return firstLocale

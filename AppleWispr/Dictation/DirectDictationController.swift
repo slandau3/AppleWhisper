@@ -389,12 +389,14 @@ final class DirectDictationController {
       fail(message: "Preparing speech…", wasCancelled: false)
       return
     }
+    let vocabulary = currentSessionSettings?.dictionaryVocabulary ?? []
 
     sessionStartTask = Task { [weak self] in
       guard let self else { return }
       do {
         try await speechService.start(
           locale: locale,
+          dictionaryVocabulary: vocabulary,
           updateHandler: { [weak self] update in
             Task { @MainActor [weak self] in
               self?.receive(update)
