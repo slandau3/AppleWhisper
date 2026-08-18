@@ -60,6 +60,8 @@ struct SettingsView: View {
       .id(selectedSection)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .contentMargins(.top, 8, for: .scrollContent)
+    .scrollEdgeEffectStyleSoftIfAvailable()
     .navigationTitle(selectedSection.title)
   }
 }
@@ -142,6 +144,7 @@ private struct SettingsContent: View {
         .padding(.vertical, 30)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .contentMargins(.top, 8, for: .scrollContent)
       .scrollEdgeEffectStyleSoftIfAvailable()
     }
   }

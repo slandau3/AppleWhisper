@@ -4,6 +4,7 @@ struct DictionarySettingsView: View {
   @Bindable var settings: AppSettings
 
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @State private var newVocabularyWord = ""
   @State private var newHeard = ""
@@ -37,6 +38,15 @@ struct DictionarySettingsView: View {
     .formStyle(.grouped)
     .scrollContentBackground(.hidden)
     .contentMargins(.top, 8, for: .scrollContent)
+    .scrollEdgeEffectStyleSoftIfAvailable()
+    .onAppear {
+      guard !reduceMotion else { return }
+      // Defer one runloop so Form has laid out before focusing,
+      // avoiding a clipped scroll jump on first appear.
+      DispatchQueue.main.async {
+        vocabularyFieldFocused = true
+      }
+    }
   }
 
   // MARK: - Vocabulary
@@ -44,11 +54,13 @@ struct DictionarySettingsView: View {
   private var vocabularyRowsSection: some View {
     Section("Vocabulary") {
       if dedupedVocabulary.isEmpty {
-        ContentUnavailableView {
-          Label("No vocabulary yet", systemImage: "text.book.closed")
-        } description: {
-          Text("Add names, products, and jargon you use — AppleWispr will learn to spell them right.")
-        }
+        ContentUnavailableView(
+          "No Vocabulary",
+          systemImage: "text.book.closed",
+          description: Text("Add names, products, and jargon you use — AppleWispr will learn to spell them right.")
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
       } else {
         ForEach(dedupedVocabulary, id: \.self) { word in
           HStack(spacing: 12) {
@@ -85,6 +97,8 @@ struct DictionarySettingsView: View {
         TextField("Add a word — e.g. GraphQL", text: $newVocabularyWord)
           .textFieldStyle(.roundedBorder)
           .focused($vocabularyFieldFocused)
+          .focusable()
+          .defaultFocus($vocabularyFieldFocused, true)
           .onSubmit { addVocabulary() }
           .accessibilityLabel("New vocabulary word")
         Button {
@@ -119,11 +133,13 @@ struct DictionarySettingsView: View {
   private var replacementsRowsSection: some View {
     Section("Replacements") {
       if settings.dictionary.replacements.isEmpty {
-        ContentUnavailableView {
-          Label("No replacements yet", systemImage: "arrow.left.arrow.right")
-        } description: {
-          Text("Fix a word AppleWispr always gets wrong — e.g. heard “Draught” → written “Draft”.")
-        }
+        ContentUnavailableView(
+          "No Replacements",
+          systemImage: "arrow.left.arrow.right",
+          description: Text("Fix a word AppleWispr always gets wrong — e.g. heard “Draught” → written “Draft”.")
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
       } else {
         ForEach(settings.dictionary.replacements) { replacement in
           HStack(spacing: 8) {
@@ -165,9 +181,11 @@ struct DictionarySettingsView: View {
         TextField("Heard — what AppleWispr writes", text: $newHeard)
           .textFieldStyle(.roundedBorder)
           .focused($heardFieldFocused)
+          .focusable()
           .accessibilityLabel("Heard text")
         TextField("Written — what you want", text: $newWritten)
           .textFieldStyle(.roundedBorder)
+          .focusable()
           .onSubmit { addReplacement() }
           .accessibilityLabel("Written text")
         Button {
@@ -261,5 +279,18 @@ struct DictionarySettingsView: View {
     var dict = settings.dictionary
     dict.removeReplacement(id: id)
     settings.dictionary = dict
+  }
+}
+
+// MARK: - macOS 26 Availability Helpers
+
+private extension View {
+  @ViewBuilder
+  func scrollEdgeEffectStyleSoftIfAvailable() -> some View {
+    if #available(macOS 26.0, *) {
+      scrollEdgeEffectStyle(.soft, for: .all)
+    } else {
+      self
+    }
   }
 }
