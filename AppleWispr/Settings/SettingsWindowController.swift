@@ -10,10 +10,10 @@ private final class AppleWisprSettingsWindow: NSWindow {
   }
 }
 
-/// Owns one fixed, borderless Settings surface for the app's lifetime.
+/// Owns the Settings surface — now a standard titled window with
+/// fullSizeContentView for liquid glass chrome on macOS 26.
 @MainActor
-final class SettingsWindowController: NSWindowController {
-  private static let windowSize = NSSize(width: 860, height: 600)
+final class SettingsWindowController: NSWindowController, NSWindowDelegate {
   private var hasPositionedWindow = false
 
   convenience init(
@@ -24,11 +24,12 @@ final class SettingsWindowController: NSWindowController {
     updater: SparkleUpdaterService
   ) {
     let window = AppleWisprSettingsWindow(
-      contentRect: NSRect(origin: .zero, size: Self.windowSize),
-      styleMask: [.borderless],
+      contentRect: NSRect(origin: .zero, size: CGSize(width: 700, height: 540)),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered,
       defer: false
     )
+
     let hosting = NSHostingController(
       rootView: SettingsView(
         settings: settings,
@@ -41,18 +42,18 @@ final class SettingsWindowController: NSWindowController {
     )
 
     window.contentViewController = hosting
-    window.title = "AppleWispr Settings"
-    window.level = .normal
-    window.isOpaque = false
-    window.backgroundColor = .clear
-    window.hasShadow = true
-    window.isMovable = true
-    window.isMovableByWindowBackground = false
+    window.title = "Settings"
+    window.titleVisibility = .visible
+    window.titlebarAppearsTransparent = false
+    window.toolbarStyle = .automatic
+    window.isMovableByWindowBackground = true
+    window.setFrameAutosaveName("SettingsWindow")
+    window.minSize = NSSize(width: 660, height: 540)
+    window.center()
     window.isReleasedWhenClosed = false
-    window.minSize = Self.windowSize
-    window.maxSize = Self.windowSize
-    window.setContentSize(Self.windowSize)
+
     self.init(window: window)
+    window.delegate = self
   }
 
   func show() {
@@ -63,6 +64,11 @@ final class SettingsWindowController: NSWindowController {
     }
     NSApp.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    // Keep AppDelegate's reference alive; window is isReleasedWhenClosed = false
+    // so re-showing is cheap. No need to nil the controller here.
   }
 
   private func positionOnPointerDisplay(_ window: NSWindow) {
