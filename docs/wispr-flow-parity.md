@@ -15,8 +15,6 @@ Legend: ✅ have · 🟡 partial · ❌ missing · ⚪ out of scope
 | Hands-free mode | ✅ quick-tap fn toggles a session | — |
 | Whispering | ✅ model-level | — |
 | Customizable shortcuts | ✅ rebindable, two language triggers | — |
-| 100+ languages | 🟡 macOS ships ~30 locales | more locales only as Apple adds them |
-| Language auto-detect among configured languages | 🟡 two languages, two keys, no guessing (deliberate, see CONTEXT.md) | Flow detects at session start; parity = 3+ configured languages with a per-session pick, or accept the key model |
 | Microphone input device picker | ❌ | settings row; `AVCaptureDevice` list |
 
 ## Refine
@@ -51,7 +49,6 @@ Legend: ✅ have · 🟡 partial · ❌ missing · ⚪ out of scope
 |---|---|---|
 | Syntax awareness / dev jargon | 🟡 via Custom profile prompt | a "code" preset if Custom proves weak |
 | File tagging (v1/v2 filenames) | ❌ | tiny; maybe a snippet instead |
-| Code-switched languages (Hinglish) | ⚪ | Apple model limitation |
 
 ## Desktop platform
 
