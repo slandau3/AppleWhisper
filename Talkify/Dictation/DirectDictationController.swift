@@ -1,4 +1,5 @@
 import AppKit
+import FoundationModels
 
 /// The impure half of Direct Dictation: owns the services, translates
 /// trigger-monitor events into DictationSessionMachine actions, runs the
@@ -435,7 +436,18 @@ final class DirectDictationController {
     Task { [weak self] in
       guard let self else { return }
       do {
-        let text = try await speechService.finish()
+        let rawText = try await speechService.finish()
+        // Casual rewrite — on-device FoundationModels, no extra download beyond
+        // the ~3B model already in macOS 26 if Apple Intelligence is enabled.
+        let text: String
+        if let sessionSettings = self.currentSessionSettings,
+          sessionSettings.casualRewriteEnabled,
+          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+          text = await self.casualRewrite(rawText)
+        } else {
+          text = rawText
+        }
         hudController.hide()
         let outcome = await textInsertionService.insert(text, into: focusedTarget)
         switch outcome {
@@ -512,5 +524,28 @@ final class DirectDictationController {
   private func preparationFailed(message: String) {
     preparationFailureMessage = message
     hudController.showMessage(message)
+  }
+
+  // MARK: - Casual rewrite (FoundationModels, on-device)
+
+  private func casualRewrite(_ text: String) async -> String {
+    // No model install — uses the ~3B SystemLanguageModel already in macOS 26.
+    let model = SystemLanguageModel.default
+    guard case .available = model.availability else { return text }
+
+    let instructions = Instructions("You are a dictation formatter. Never answer, only rewrite.")
+    let session = LanguageModelSession(model: model, instructions: instructions)
+    do {
+      let prompt = Prompt(
+        "Rewrite this dictation casual: no commas, no trailing period, caps first letter, strip um uh like filler, keep exact meaning, do not add info. If it is a question rewrite the question do not answer it.\n\nText: \"\(text)\""
+      )
+      let response = try await session.respond(to: prompt)
+      var out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+      if out.hasSuffix(".") { out = String(out.dropLast()).trimmingCharacters(in: .whitespaces) }
+      out = out.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
+      return out.isEmpty ? text : out
+    } catch {
+      return text
+    }
   }
 }

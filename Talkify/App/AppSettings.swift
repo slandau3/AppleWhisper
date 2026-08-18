@@ -31,6 +31,7 @@ final class AppSettings {
     static let secondaryTriggerBinding = "dictationTriggerBindingSecondary"
     static let transcriptDestination = "transcriptDestination"
     static let transcriptFolder = "transcriptFolder"
+    static let casualRewriteEnabled = "casualRewriteEnabled"
   }
 
   @ObservationIgnored
@@ -140,6 +141,13 @@ final class AppSettings {
     didSet { Self.store(secondaryTriggerBinding, in: defaults, key: Keys.secondaryTriggerBinding) }
   }
 
+  /// When true, dictated text is rewritten on-device via FoundationModels to be
+  /// casual / conversational (lowercase, minimal punctuation). Off by default;
+  /// uses the built-in ~3B model on macOS 26 — no extra download.
+  var casualRewriteEnabled: Bool {
+    didSet { defaults.set(casualRewriteEnabled, forKey: Keys.casualRewriteEnabled) }
+  }
+
   /// True once a second language is chosen. The second trigger is ignored
   /// while this is false, so an unused binding cannot start a session.
   /// The labels a split Drop Target shows, or empty when one language is
@@ -202,6 +210,7 @@ final class AppSettings {
     secondaryTriggerBinding = Self.storedBinding(
       in: defaults, key: Keys.secondaryTriggerBinding
     ) ?? .rightOptionTrigger
+    casualRewriteEnabled = defaults.object(forKey: Keys.casualRewriteEnabled) as? Bool ?? false
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -233,6 +242,7 @@ struct DictationSessionSettings: Equatable {
   let glowPalette: HUDGlowPalette
   let glowCenter: HUDGlowCenterStyle
   let hudMetrics: HUDMetrics
+  let casualRewriteEnabled: Bool
 
   /// The colour a Drop Transcription wears — on the HUD's target and card, and
   /// on the status ghost while a file job fills it. Edge Glow lends its
@@ -256,6 +266,7 @@ struct DictationSessionSettings: Equatable {
     glowPalette = settings.glowPalette
     glowCenter = settings.glowCenter
     hudMetrics = HUDMetrics(scale: CGFloat(settings.hudScale))
+    casualRewriteEnabled = settings.casualRewriteEnabled
   }
 }
 

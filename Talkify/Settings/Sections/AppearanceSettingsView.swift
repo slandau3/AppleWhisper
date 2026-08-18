@@ -60,6 +60,18 @@ struct AppearanceSettingsView: View {
         }
       }
 
+      SettingsCard(title: "Text style (experimental)") {
+        Toggle(isOn: $settings.casualRewriteEnabled) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Casual rewrite")
+            Text("Very casual, minimal punctuation — on-device, no extra model download")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+        }
+        .toggleStyle(.switch)
+      }
+
       SettingsCard(title: "Motion and layout") {
         SettingsSliderRow(
           title: "HUD size",
