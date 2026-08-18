@@ -9,12 +9,14 @@ struct UserDictionaryTests {
     #expect(dict.replacements.isEmpty)
   }
 
-  @Test func vocabularyCapsAtOneHundred() {
+  @Test func vocabularyCapsAtFiveHundred() {
     var dict = UserDictionary()
-    for index in 0..<150 {
+    for index in 0..<600 {
       dict.addVocabulary("word\(index)")
     }
-    #expect(dict.vocabulary.count == 100)
+    #expect(dict.vocabulary.count == UserDictionary.vocabularyCap)
+    #expect(UserDictionary.vocabularyCap == 500)
+    #expect(UserDictionary.vocabularyBiasCap == 100)
   }
 
   @Test func duplicateVocabularyIsRejected() {

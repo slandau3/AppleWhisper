@@ -8,6 +8,8 @@ struct DictionarySettingsView: View {
   @State private var newVocabularyWord = ""
   @State private var newHeard = ""
   @State private var newWritten = ""
+  @FocusState private var vocabularyFieldFocused: Bool
+  @FocusState private var heardFieldFocused: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 20) {
@@ -20,41 +22,57 @@ struct DictionarySettingsView: View {
     SettingsCard(title: "Vocabulary") {
       VStack(alignment: .leading, spacing: 0) {
         if settings.dictionary.vocabulary.isEmpty {
-          Text("No vocabulary yet. Add names and jargon AppleWispr should spell right.")
-            .font(.caption)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
-            .padding(.vertical, 10)
+          HStack(spacing: 10) {
+            Image(systemName: "text.book.closed")
+              .font(.system(size: 13))
+              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
+            Text("No vocabulary yet. Add names, products, and jargon you use — AppleWispr will learn to spell them right.")
+              .font(.system(size: 12))
+              .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .padding(.vertical, 12)
+          .padding(.horizontal, 2)
         } else {
-          ForEach(settings.dictionary.vocabulary, id: \.self) { word in
-            HStack(spacing: 12) {
-              Text(word)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
-                .lineLimit(1)
-              Spacer()
-              Button {
-                removeVocabulary(word)
-              } label: {
-                Image(systemName: "trash")
-                  .font(.system(size: 11, weight: .medium))
-                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(settings.dictionary.vocabulary, id: \.self) { word in
+              HStack(spacing: 12) {
+                Text(word)
+                  .font(.system(size: 13))
+                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
+                  .lineLimit(1)
+                  .truncationMode(.tail)
+                Spacer()
+                Button {
+                  removeVocabulary(word)
+                } label: {
+                  Image(systemName: "trash")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(contrast == .increased ? 0.55 : 0.32))
+                    .frame(width: 22, height: 22)
+                    .background(Color.white.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove \(word)")
+                .help("Remove \(word)")
               }
-              .buttonStyle(.plain)
-              .accessibilityLabel("Remove \(word)")
-            }
-            .padding(.vertical, 8)
-            .overlay(alignment: .bottom) {
-              Rectangle()
-                .fill(.white.opacity(contrast == .increased ? 0.16 : 0.07))
-                .frame(height: 1)
+              .padding(.vertical, 8)
+              .overlay(alignment: .bottom) {
+                Rectangle()
+                  .fill(.white.opacity(contrast == .increased ? 0.12 : 0.06))
+                  .frame(height: 0.5)
+              }
             }
           }
         }
 
         HStack(spacing: 8) {
-          TextField("Add a word", text: $newVocabularyWord)
+          TextField("Add a word — e.g. GraphQL", text: $newVocabularyWord)
             .textFieldStyle(.roundedBorder)
             .font(.system(size: 13))
+            .focused($vocabularyFieldFocused)
+            .onSubmit { addVocabulary() }
+            .accessibilityLabel("New vocabulary word")
           Button {
             addVocabulary()
           } label: {
@@ -65,14 +83,22 @@ struct DictionarySettingsView: View {
         }
         .padding(.top, 12)
 
-        Text("\(settings.dictionary.vocabulary.count) of 100")
-          .font(.caption)
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
-          .padding(.top, 8)
+        HStack(spacing: 6) {
+          Text(vocabularyCountLabel)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.white.opacity(contrast == .increased ? 0.6 : 0.38))
+          if settings.dictionary.vocabulary.count > UserDictionary.vocabularyBiasCap {
+            Text("· first \(UserDictionary.vocabularyBiasCap) bias recognition")
+              .font(.system(size: 11))
+              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
+          }
+        }
+        .padding(.top, 8)
 
-        Text("Fewer words work better. Vocabulary biases live dictation only.")
-          .font(.caption)
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+        Text("Fewer words work better — add only the ones AppleWispr gets wrong. Vocabulary biases live dictation; all words are kept for future use.")
+          .font(.system(size: 11))
+          .foregroundStyle(.white.opacity(contrast == .increased ? 0.62 : 0.42))
+          .fixedSize(horizontal: false, vertical: true)
           .padding(.top, 4)
       }
     }
@@ -82,44 +108,67 @@ struct DictionarySettingsView: View {
     SettingsCard(title: "Replacements") {
       VStack(alignment: .leading, spacing: 0) {
         if settings.dictionary.replacements.isEmpty {
-          Text("No replacements yet. Add corrections AppleWispr should make.")
-            .font(.caption)
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
-            .padding(.vertical, 10)
+          HStack(spacing: 10) {
+            Image(systemName: "arrow.left.arrow.right")
+              .font(.system(size: 13))
+              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
+            Text("No replacements yet. Fix a word AppleWispr always gets wrong — e.g. heard “Draught” → written “Draft”.")
+              .font(.system(size: 12))
+              .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .padding(.vertical, 12)
+          .padding(.horizontal, 2)
         } else {
-          ForEach(settings.dictionary.replacements) { replacement in
-            HStack(spacing: 12) {
-              Text("\(replacement.heard) → \(replacement.written)")
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
-                .lineLimit(1)
-              Spacer()
-              Button {
-                removeReplacement(id: replacement.id)
-              } label: {
-                Image(systemName: "trash")
-                  .font(.system(size: 11, weight: .medium))
-                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(settings.dictionary.replacements) { replacement in
+              HStack(spacing: 12) {
+                Text("\(replacement.heard)")
+                  .font(.system(size: 13))
+                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.82 : 0.62))
+                  .lineLimit(1)
+                Image(systemName: "arrow.right")
+                  .font(.system(size: 9, weight: .medium))
+                  .foregroundStyle(.white.opacity(0.28))
+                Text(replacement.written)
+                  .font(.system(size: 13, weight: .medium))
+                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
+                  .lineLimit(1)
+                Spacer()
+                Button {
+                  removeReplacement(id: replacement.id)
+                } label: {
+                  Image(systemName: "trash")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(contrast == .increased ? 0.55 : 0.32))
+                    .frame(width: 22, height: 22)
+                    .background(Color.white.opacity(0.06), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Remove replacement \(replacement.heard)")
+                .help("Remove replacement")
               }
-              .buttonStyle(.plain)
-              .accessibilityLabel("Remove \(replacement.heard)")
-            }
-            .padding(.vertical, 8)
-            .overlay(alignment: .bottom) {
-              Rectangle()
-                .fill(.white.opacity(contrast == .increased ? 0.16 : 0.07))
-                .frame(height: 1)
+              .padding(.vertical, 8)
+              .overlay(alignment: .bottom) {
+                Rectangle()
+                  .fill(.white.opacity(contrast == .increased ? 0.12 : 0.06))
+                  .frame(height: 0.5)
+              }
             }
           }
         }
 
         HStack(spacing: 8) {
-          TextField("Heard", text: $newHeard)
+          TextField("Heard — what AppleWispr writes", text: $newHeard)
             .textFieldStyle(.roundedBorder)
             .font(.system(size: 13))
-          TextField("Written", text: $newWritten)
+            .focused($heardFieldFocused)
+            .accessibilityLabel("Heard text")
+          TextField("Written — what you want", text: $newWritten)
             .textFieldStyle(.roundedBorder)
             .font(.system(size: 13))
+            .onSubmit { addReplacement() }
+            .accessibilityLabel("Written text")
           Button {
             addReplacement()
           } label: {
@@ -130,21 +179,35 @@ struct DictionarySettingsView: View {
         }
         .padding(.top, 12)
 
+        Text("\(settings.dictionary.replacements.count) replacements")
+          .font(.system(size: 11, weight: .medium))
+          .foregroundStyle(.white.opacity(contrast == .increased ? 0.6 : 0.38))
+          .padding(.top, 8)
+
         SettingsRow(
           title: "Whole words only",
-          description: "Only replace when the heard form stands alone"
+          description: "Only replace when the heard form stands alone — so “you” won’t change “your”"
         ) {
           Toggle("Whole words only", isOn: $settings.dictionary.replacementsWholeWords)
             .labelsHidden()
             .toggleStyle(.switch)
         }
+        .padding(.top, 8)
 
-        Text("Replacements apply everywhere and run before the Text Style rewrite.")
-          .font(.caption)
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
+        Text("Replacements run everywhere — live dictation and file transcripts — before the Text Style rewrite.")
+          .font(.system(size: 11))
+          .foregroundStyle(.white.opacity(contrast == .increased ? 0.62 : 0.42))
+          .fixedSize(horizontal: false, vertical: true)
           .padding(.top, 4)
       }
     }
+  }
+
+  private var vocabularyCountLabel: String {
+    let count = settings.dictionary.vocabulary.count
+    if count == 0 { return "No words yet" }
+    if count == 1 { return "1 word" }
+    return "\(count) words"
   }
 
   private var addVocabularyDisabled: Bool {
@@ -159,12 +222,17 @@ struct DictionarySettingsView: View {
   }
 
   private func addVocabulary() {
+    guard !addVocabularyDisabled else { return }
     let trimmed = newVocabularyWord.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
     var dict = settings.dictionary
     dict.addVocabulary(trimmed)
-    settings.dictionary = dict
-    newVocabularyWord = ""
+    // Only clear if it actually added (not a duplicate)
+    if dict.vocabulary.count != settings.dictionary.vocabulary.count {
+      settings.dictionary = dict
+      newVocabularyWord = ""
+    }
+    vocabularyFieldFocused = true
   }
 
   private func removeVocabulary(_ word: String) {
@@ -174,14 +242,18 @@ struct DictionarySettingsView: View {
   }
 
   private func addReplacement() {
+    guard !addReplacementDisabled else { return }
     let heard = newHeard.trimmingCharacters(in: .whitespacesAndNewlines)
     let written = newWritten.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !heard.isEmpty, !written.isEmpty else { return }
     var dict = settings.dictionary
+    let before = dict.replacements.count
     dict.addReplacement(heard: heard, written: written)
+    guard dict.replacements.count != before else { return }
     settings.dictionary = dict
     newHeard = ""
     newWritten = ""
+    heardFieldFocused = true
   }
 
   private func removeReplacement(id: UUID) {

@@ -213,7 +213,9 @@ actor SpeechRecognitionService {
     let prepared = try await takePreparedSession(locale: locale)
     if !dictionaryVocabulary.isEmpty {
       let context = AnalysisContext()
-      context.contextualStrings[.general] = dictionaryVocabulary
+      // Only first 100 bias the recognizer — rest are stored for the
+      // text pass. Keeps the UX uncapped while respecting Apple’s limit.
+      context.contextualStrings[.general] = Array(dictionaryVocabulary.prefix(UserDictionary.vocabularyBiasCap))
       try await prepared.analyzer.setContext(context)
     }
     try Task.checkCancellation()

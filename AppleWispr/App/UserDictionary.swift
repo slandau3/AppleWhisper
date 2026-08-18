@@ -23,8 +23,13 @@ struct UserDictionary: Equatable, Codable, Sendable {
     }
   }
 
-  static let vocabularyCap = 100
+  static let vocabularyCap = 500
   static let replacementsCap = 1000
+
+  /// How many vocabulary words actually bias recognition. Apple’s
+  /// contextualStrings caps at 100 — rest are stored but only help the
+  /// text pass. Keeps the UX uncapped while the model stays happy.
+  static let vocabularyBiasCap = 100
 
   private(set) var vocabulary: [String] = []
   private(set) var replacements: [Replacement] = []
