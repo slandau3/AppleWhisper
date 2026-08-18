@@ -28,8 +28,7 @@ struct ReadAloudSettingsView: View {
               .first { $0.identifier == identifier }
               .map(VoiceCatalog.label(for:)) ?? identifier
           },
-          selection: $settings.readAloudVoiceID,
-          controlWidth: 240
+          selection: $settings.readAloudVoiceID
         )
 
         SettingsRow(
@@ -39,7 +38,7 @@ struct ReadAloudSettingsView: View {
           Button("Play sample") {
             playPreview()
           }
-          .buttonStyle(SettingsButtonStyle())
+          .buttonStyle(.glass)
         }
       }
 
@@ -55,7 +54,7 @@ struct ReadAloudSettingsView: View {
           Button("Open System Settings") {
             VoiceCatalog.openVoiceDownloadSettings()
           }
-          .buttonStyle(SettingsButtonStyle())
+          .buttonStyle(.glass)
         }
 
         if personalVoiceStatus == .notDetermined {
@@ -69,7 +68,7 @@ struct ReadAloudSettingsView: View {
                 catalog.refresh()
               }
             }
-            .buttonStyle(SettingsButtonStyle())
+            .buttonStyle(.glass)
           }
         }
       }

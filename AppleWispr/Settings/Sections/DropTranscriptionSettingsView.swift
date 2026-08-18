@@ -25,7 +25,7 @@ struct DropTranscriptionSettingsView: View {
             description: folderDescription
           ) {
             Button("Choose…") { chooseFolder() }
-              .buttonStyle(SettingsButtonStyle())
+              .buttonStyle(.glass)
           }
         }
       }

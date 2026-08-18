@@ -44,7 +44,6 @@ struct SettingsSliderRow: View {
   /// makes the preference feel unrepeatable.
   var step: Double = 0.05
   let valueLabel: (Double) -> String
-  var controlWidth: CGFloat = 150
 
   /// A stepping `Slider` draws tick marks under the track. The snap happens
   /// here instead so the slider stays continuous and the track stays clean.
@@ -69,7 +68,7 @@ struct SettingsSliderRow: View {
 
   var body: some View {
     SettingsRow(title: title, description: description) {
-      HStack(spacing: 10) {
+      HStack {
         Slider(value: steppedValue, in: range)
           .labelsHidden()
           .tint(SettingsTheme.accent)
@@ -79,9 +78,7 @@ struct SettingsSliderRow: View {
           .font(.caption.weight(.medium))
           .monospacedDigit()
           .foregroundStyle(.secondary)
-          .frame(width: 36, alignment: .trailing)
       }
-      .frame(width: controlWidth)
     }
   }
 }
@@ -94,7 +91,6 @@ struct SettingsPickerRow<Value: Hashable>: View {
   let options: [Value]
   let optionLabel: (Value) -> String
   @Binding var selection: Value
-  var controlWidth: CGFloat = 150
 
   var body: some View {
     SettingsRow(title: title, description: description) {
@@ -105,7 +101,6 @@ struct SettingsPickerRow<Value: Hashable>: View {
       }
       .labelsHidden()
       .pickerStyle(.menu)
-      .frame(width: controlWidth, alignment: .trailing)
     }
   }
 }

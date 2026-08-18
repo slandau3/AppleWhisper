@@ -63,10 +63,14 @@ struct DictionarySettingsView: View {
               Image(systemName: "trash")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
                 .frame(width: 22, height: 22)
                 .background(Color.primary.opacity(0.06), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
             .accessibilityLabel("Remove \(word)")
             .help("Remove \(word)")
           }
@@ -88,7 +92,7 @@ struct DictionarySettingsView: View {
         } label: {
           Text("Add")
         }
-        .buttonStyle(SettingsButtonStyle())
+        .buttonStyle(.glass)
         .disabled(addVocabularyDisabled)
       }
 
@@ -139,10 +143,14 @@ struct DictionarySettingsView: View {
               Image(systemName: "trash")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
                 .frame(width: 22, height: 22)
                 .background(Color.primary.opacity(0.06), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
             .accessibilityLabel("Remove replacement \(replacement.heard)")
             .help("Remove replacement")
           }
@@ -167,7 +175,7 @@ struct DictionarySettingsView: View {
         } label: {
           Text("Add")
         }
-        .buttonStyle(SettingsButtonStyle())
+        .buttonStyle(.glass)
         .disabled(addReplacementDisabled)
       }
 

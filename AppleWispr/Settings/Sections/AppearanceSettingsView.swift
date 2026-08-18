@@ -64,16 +64,14 @@ struct AppearanceSettingsView: View {
 
       Section("Motion and layout") {
         LabeledContent("HUD size") {
-          HStack(spacing: 12) {
+          HStack {
             Slider(value: steppedHUDScale, in: hudScaleRange)
-              .frame(width: 150)
               .tint(SettingsTheme.accent)
               .accessibilityLabel("HUD size")
               .accessibilityValue("\(Int((hudScaleDisplay * 100).rounded()))%")
             Text("\(Int((hudScaleDisplay * 100).rounded()))%")
               .monospacedDigit()
               .foregroundStyle(.secondary)
-              .frame(width: 40, alignment: .trailing)
           }
         }
         .help("How much room the HUD takes on screen")

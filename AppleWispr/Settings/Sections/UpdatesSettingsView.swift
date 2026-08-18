@@ -19,7 +19,7 @@ struct UpdatesSettingsView: View {
           Button("Check Now") {
             updater.checkForUpdates()
           }
-          .buttonStyle(SettingsButtonStyle())
+          .buttonStyle(.glass)
           .disabled(!updater.canCheckForUpdates)
         }
       }

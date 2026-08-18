@@ -33,15 +33,13 @@ struct SoundsSettingsView: View {
         .disabled(!settings.dictationSoundsEnabled)
 
         LabeledContent("Volume") {
-          HStack(spacing: 12) {
+          HStack {
             Slider(value: $settings.dictationSoundVolume, in: DictationSoundSettings.volumeRange)
-              .frame(width: 150)
               .tint(SettingsTheme.accent)
               .accessibilityLabel("Volume")
             Text("\(Int((settings.dictationSoundVolume * 100).rounded()))%")
               .monospacedDigit()
               .foregroundStyle(.secondary)
-              .frame(width: 40, alignment: .trailing)
           }
         }
         .help("The volume of every sound AppleWispr plays")
@@ -60,7 +58,7 @@ struct SoundsSettingsView: View {
           } label: {
             Text(isPreviewing ? "Playing…" : "Play preview")
           }
-          .buttonStyle(SettingsButtonStyle())
+          .buttonStyle(.glass)
           .controlSize(.small)
           .disabled(
             isPreviewing

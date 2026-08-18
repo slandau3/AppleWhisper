@@ -20,8 +20,7 @@ struct LanguageSettingsView: View {
           description: "The language the trigger key transcribes",
           options: [""] + languages.map(\.id),
           optionLabel: label(for:),
-          selection: $settings.recognitionLocaleIdentifier,
-          controlWidth: 260
+          selection: $settings.recognitionLocaleIdentifier
         )
 
         SettingsPickerRow(
@@ -31,8 +30,7 @@ struct LanguageSettingsView: View {
             : "Off. Choose one to dictate in two languages",
           options: [""] + secondaryOptions,
           optionLabel: secondaryLabel(for:),
-          selection: $settings.secondaryRecognitionLocaleIdentifier,
-          controlWidth: 260
+          selection: $settings.secondaryRecognitionLocaleIdentifier
         )
 
         if settings.isSecondLanguageEnabled {

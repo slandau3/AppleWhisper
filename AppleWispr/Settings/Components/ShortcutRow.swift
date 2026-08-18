@@ -49,7 +49,7 @@ struct ShortcutRow: View {
 
       if let onConfirm {
         Button("Use these", action: onConfirm)
-          .buttonStyle(SettingsButtonStyle())
+          .buttonStyle(.glass)
       }
     }
     .padding(.vertical, 11)
