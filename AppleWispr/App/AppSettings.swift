@@ -36,7 +36,6 @@ final class AppSettings {
     static let textStyleProfile = "textStyleProfile"
     static let customPrompt = "customPrompt"
     static let userDictionary = "userDictionary"
-    static let useDictationTranscriber = "useDictationTranscriber"
   }
 
   @ObservationIgnored
@@ -166,12 +165,7 @@ final class AppSettings {
     didSet { Self.store(dictionary, in: defaults, key: Keys.userDictionary) }
   }
 
-  /// When on, live dictation biases with vocabulary via DictationTranscriber.
-  /// Off (default) uses SpeechTranscriber — same accuracy as before, plus
-  /// the deterministic replacement pass.
-  var useDictationTranscriber: Bool {
-    didSet { defaults.set(useDictationTranscriber, forKey: Keys.useDictationTranscriber) }
-  }
+
 
   /// Resolves the prompt for the current profile — bare minimum to stay under 4K context.
   var resolvedPrompt: String? {
@@ -254,7 +248,6 @@ final class AppSettings {
     }
     customPrompt = defaults.string(forKey: Keys.customPrompt) ?? ""
     dictionary = Self.storedDictionary(in: defaults, key: Keys.userDictionary)
-    useDictationTranscriber = defaults.object(forKey: Keys.useDictationTranscriber) as? Bool ?? false
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -310,10 +303,6 @@ struct DictationSessionSettings: Equatable {
   let customPrompt: String
   let dictionaryVocabulary: [String]
   let dictionary: UserDictionary
-  /// When true, live dictation uses DictationTranscriber so vocabulary biases
-  /// recognition via contextualStrings. When false (default), it uses the
-  /// faster SpeechTranscriber and dictionary only corrects via the text pass.
-  let useDictationTranscriber: Bool
 
   var resolvedPrompt: String? {
     switch textStyleProfile {
@@ -363,7 +352,6 @@ struct DictationSessionSettings: Equatable {
     customPrompt = settings.customPrompt
     dictionary = settings.dictionary
     dictionaryVocabulary = dictionary.vocabulary
-    useDictationTranscriber = settings.useDictationTranscriber
   }
 }
 
