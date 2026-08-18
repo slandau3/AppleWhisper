@@ -348,8 +348,8 @@ struct DictationSessionSettings: Equatable {
     casualRewriteEnabled = settings.casualRewriteEnabled
     textStyleProfile = settings.textStyleProfile
     customPrompt = settings.customPrompt
-    dictionaryVocabulary = settings.dictionary.vocabulary
     dictionary = settings.dictionary
+    dictionaryVocabulary = dictionary.vocabulary
   }
 }
 

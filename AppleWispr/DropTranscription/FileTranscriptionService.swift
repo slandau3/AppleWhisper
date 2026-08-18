@@ -88,7 +88,7 @@ actor FileTranscriptionService {
 
     let rawText = try await collected.trimmingCharacters(in: .whitespacesAndNewlines)
     let text = DictionaryReplacements(dictionary).apply(to: rawText)
-    guard !text.isEmpty else { throw Failure.emptyTranscript }
+    guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.emptyTranscript }
 
     onProgress(1)
     return Transcript(text: text, duration: duration)

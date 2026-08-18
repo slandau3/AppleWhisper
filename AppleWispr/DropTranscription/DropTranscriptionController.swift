@@ -184,6 +184,7 @@ final class DropTranscriptionController {
     // earned; a second file takes the shape, so the first goes to disk.
     offer.commit()
     let localeIdentifier = settings.localeIdentifierForDrop(languageIndex: languageIndex)
+    let dictionary = settings.dictionary
 
     // Nothing in the shape while a job runs. The drop target retracts and the
     // menu bar ghost carries progress from there.
@@ -199,7 +200,7 @@ final class DropTranscriptionController {
         let transcript = try await transcriptionService.transcribe(
           url: url,
           localeIdentifier: localeIdentifier,
-          dictionary: settings.dictionary,
+          dictionary: dictionary,
           onProgress: { fraction in
             Task { @MainActor [weak self] in self?.onProgressChange?(fraction) }
           }
