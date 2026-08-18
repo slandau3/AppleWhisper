@@ -250,7 +250,7 @@ final class DirectDictationController {
 
         permissionWatchTask = nil
         if keyEventMonitor?.start() == true {
-          hudController.showMessage("Apple Whisper is ready")
+          hudController.showMessage("AppleWispr is ready")
         } else {
           PermissionAlert.requestRelaunch()
         }

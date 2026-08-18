@@ -362,11 +362,11 @@
 				INFOPLIST_FILE = Talkify/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Apple Whisper";
+				INFOPLIST_KEY_CFBundleDisplayName = "AppleWispr";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Apple Whisper uses the microphone to transcribe your speech on this Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AppleWispr uses the microphone to transcribe your speech on this Mac.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Apple Whisper converts your speech into text on this Mac.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AppleWispr converts your speech into text on this Mac.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -404,11 +404,11 @@
 				INFOPLIST_FILE = Talkify/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Apple Whisper";
+				INFOPLIST_KEY_CFBundleDisplayName = "AppleWispr";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Apple Whisper uses the microphone to transcribe your speech on this Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "AppleWispr uses the microphone to transcribe your speech on this Mac.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Apple Whisper converts your speech into text on this Mac.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "AppleWispr converts your speech into text on this Mac.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

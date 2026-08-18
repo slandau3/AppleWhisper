@@ -41,7 +41,7 @@ final class SettingsWindowController: NSWindowController {
     )
 
     window.contentViewController = hosting
-    window.title = "Apple Whisper Settings"
+    window.title = "AppleWispr Settings"
     window.level = .normal
     window.isOpaque = false
     window.backgroundColor = .clear

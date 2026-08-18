@@ -17,7 +17,7 @@ struct SettingsWindowTests {
       updater: SparkleUpdaterService()
     )
     let window = try #require(controller.window)
-    #expect(window.title == "Apple Whisper Settings")
+    #expect(window.title == "AppleWispr Settings")
     #expect(window.styleMask.contains(.borderless))
     #expect(!window.styleMask.contains(.resizable))
     #expect(window.level == .normal)

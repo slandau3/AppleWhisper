@@ -40,7 +40,7 @@ final class StatusItemController: NSObject {
     super.init()
 
     statusItem.button?.image = templateIcon
-    statusItem.button?.image?.accessibilityDescription = "Apple Whisper"
+    statusItem.button?.image?.accessibilityDescription = "AppleWispr"
 
     let menu = NSMenu()
 
@@ -78,7 +78,7 @@ final class StatusItemController: NSObject {
     menu.addItem(updatesItem)
 
     menu.addItem(NSMenuItem(
-      title: "Quit Apple Whisper",
+      title: "Quit AppleWispr",
       action: #selector(NSApplication.terminate(_:)),
       keyEquivalent: "q"
     ))

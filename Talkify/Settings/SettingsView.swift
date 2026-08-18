@@ -95,7 +95,7 @@ private struct SettingsHeader: View {
           .frame(width: 26, height: 26)
           .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
 
-        Text("Apple Whisper")
+        Text("AppleWispr")
           .font(.system(size: 15, weight: .semibold, design: .rounded))
       }
     }

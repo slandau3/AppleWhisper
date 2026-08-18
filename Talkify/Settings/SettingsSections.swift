@@ -49,7 +49,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case .readAloud: "Choose the voice that reads selected text"
     case .language: "Pick your dictation languages and their keys"
     case .shortcuts: "Rebind the Direct Dictation and Read Aloud keys"
-    case .updates: "Keep Apple Whisper current"
+    case .updates: "Keep AppleWispr current"
     case .insights: "Review your local Direct Dictation activity"
     }
   }
