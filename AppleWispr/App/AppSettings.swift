@@ -35,6 +35,7 @@ final class AppSettings {
     static let casualRewriteEnabled = "casualRewriteEnabled"
     static let textStyleProfile = "textStyleProfile"
     static let customPrompt = "customPrompt"
+    static let dictionary = "dictionary"
   }
 
   @ObservationIgnored
@@ -159,6 +160,11 @@ final class AppSettings {
     didSet { defaults.set(customPrompt, forKey: Keys.customPrompt) }
   }
 
+  /// The global vocabulary and replacements, stored whole as one Codable blob.
+  var dictionary: UserDictionary {
+    didSet { Self.store(dictionary, in: defaults, key: Keys.dictionary) }
+  }
+
   /// Resolves the prompt for the current profile — bare minimum to stay under 4K context.
   var resolvedPrompt: String? {
     switch textStyleProfile {
@@ -239,6 +245,7 @@ final class AppSettings {
       textStyleProfile = Self.stored(in: defaults, key: Keys.textStyleProfile) ?? .off
     }
     customPrompt = defaults.string(forKey: Keys.customPrompt) ?? ""
+    dictionary = Self.storedDictionary(in: defaults, key: Keys.dictionary)
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -254,6 +261,16 @@ final class AppSettings {
 
   private static func store(_ binding: KeyBinding, in defaults: UserDefaults, key: String) {
     if let data = try? JSONEncoder().encode(binding) {
+      defaults.set(data, forKey: key)
+    }
+  }
+
+  private static func storedDictionary(in defaults: UserDefaults, key: String) -> UserDictionary {
+    defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(UserDictionary.self, from: $0) } ?? UserDictionary()
+  }
+
+  private static func store(_ dictionary: UserDictionary, in defaults: UserDefaults, key: String) {
+    if let data = try? JSONEncoder().encode(dictionary) {
       defaults.set(data, forKey: key)
     }
   }
