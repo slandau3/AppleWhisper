@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SwiftUI
 
 /// The application settings: every user-facing preference in one observable,
 /// UserDefaults-backed store. Settings binds to it, the HUD observes it, and
@@ -287,6 +288,19 @@ struct DictationSessionSettings: Equatable {
   /// so the shape and the menu bar can never drift apart (CONTEXT.md).
   var dropAccent: NSColor {
     voiceVisual == .glow ? glowPalette.statusAccent : SettingsTheme.accentColor
+  }
+
+  var hudWaveformTint: AnyShapeStyle {
+    switch textStyleProfile {
+    case .veryCasual:
+      return AnyShapeStyle(LinearGradient(colors: [Color(red: 1.0, green: 0.55, blue: 0.7).opacity(0.85), .white, Color(red: 1.0, green: 0.85, blue: 0.6).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+    case .casual:
+      return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.62, green: 0.72, blue: 1.0).opacity(0.85), .white, Color(red: 0.62, green: 0.72, blue: 1.0).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+    case .custom:
+      return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.5, green: 0.9, blue: 0.6).opacity(0.85), .white, Color(red: 0.5, green: 0.9, blue: 0.6).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+    case .off:
+      return AnyShapeStyle(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+    }
   }
 
   @MainActor

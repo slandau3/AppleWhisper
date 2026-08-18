@@ -59,9 +59,9 @@ struct HUDSurface<Content: View, Overlays: View>: View {
   }
 
   /// Collapsed into the housing, the corners are nearly square (NotchDrop:
-  /// 8 closed, 32 open).
+  /// 8 closed, 32 open). Tahoe glass wants 24px pill when revealed.
   private var cornerRadius: CGFloat {
-    isCollapsedIntoHousing ? 8 : metrics.bottomCornerRadius
+    isCollapsedIntoHousing ? 8 : 24
   }
 
   private var isCollapsedIntoHousing: Bool {
@@ -182,8 +182,10 @@ struct HUDSurface<Content: View, Overlays: View>: View {
       y: HUDNotchGeometry.closedSize(for: screen).height
     )
     let ripplePlays = !reduceMotion && rippleEnabled
-    return Color.black
+    return Color.black.opacity(0.72)
+      .background(.ultraThinMaterial, in: housingShape)
       .clipShape(housingShape)
+      .overlay(housingShape.stroke(Color.white.opacity(0.12), lineWidth: 0.5))
       .keyframeAnimator(
         initialValue: 0.0,
         trigger: rippleTrigger

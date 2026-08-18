@@ -50,20 +50,11 @@ struct SettingsView: View {
       }
     }
     .frame(width: 860, height: 600)
-    .background {
-      ZStack {
-        SettingsTheme.background
-        LinearGradient(
-          colors: [.white.opacity(0.035), .clear, .black.opacity(0.12)],
-          startPoint: .topLeading,
-          endPoint: .bottomTrailing
-        )
-      }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .stroke(.white.opacity(contrast == .increased ? 0.24 : 0.1), lineWidth: 1)
+      RoundedRectangle(cornerRadius: 10, style: .continuous)
+        .stroke(.white.opacity(contrast == .increased ? 0.18 : 0.08), lineWidth: 0.5)
     }
     .tint(SettingsTheme.accent)
     .preferredColorScheme(.dark)
@@ -104,12 +95,12 @@ private struct SettingsHeader: View {
           .frame(width: 26, height: 26)
           .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
 
-        Text("Talkify")
+        Text("Apple Whisper")
           .font(.system(size: 15, weight: .semibold, design: .rounded))
       }
     }
     .padding(.horizontal, 16)
-    .frame(height: 56)
+    .frame(height: 52)
     .background(SettingsWindowDragHandle())
     .overlay(alignment: .bottom) {
       Rectangle()
@@ -171,13 +162,13 @@ private struct SettingsSidebar: View {
                 .padding(.vertical, 9)
                 .background {
                   if selectedSection == section {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                      .fill(.white.opacity(contrast == .increased ? 0.15 : 0.09))
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                      .fill(SettingsTheme.accent.opacity(contrast == .increased ? 0.18 : 0.14))
                       .overlay(alignment: .leading) {
                         Capsule()
                           .fill(SettingsTheme.accent)
                           .frame(width: 2)
-                          .padding(.vertical, 7)
+                          .padding(.vertical, 6)
                       }
                   }
                 }
@@ -189,10 +180,10 @@ private struct SettingsSidebar: View {
 
       Spacer()
     }
-    .padding(.top, 20)
-    .frame(width: 190)
+    .padding(.top, 16)
+    .frame(width: 220)
     .frame(maxHeight: .infinity, alignment: .topLeading)
-    .background(SettingsTheme.sidebar)
+    .background(.ultraThinMaterial)
   }
 }
 
