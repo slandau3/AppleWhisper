@@ -441,10 +441,16 @@ final class DirectDictationController {
         // the ~3B model already in macOS 26 if Apple Intelligence is enabled.
         let text: String
         if let sessionSettings = self.currentSessionSettings,
+          let prompt = sessionSettings.resolvedPrompt,
+          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+          text = await self.casualRewrite(rawText, prompt: prompt)
+        } else if let sessionSettings = self.currentSessionSettings,
           sessionSettings.casualRewriteEnabled,
           !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
-          text = await self.casualRewrite(rawText)
+          // Back-compat for old toggle
+          text = await self.casualRewrite(rawText, prompt: TextStyleProfile.casual.prompt)
         } else {
           text = rawText
         }
@@ -528,7 +534,7 @@ final class DirectDictationController {
 
   // MARK: - Casual rewrite (FoundationModels, on-device)
 
-  private func casualRewrite(_ text: String) async -> String {
+  private func casualRewrite(_ text: String, prompt: String) async -> String {
     // No model install — uses the ~3B SystemLanguageModel already in macOS 26.
     let model = SystemLanguageModel.default
     guard case .available = model.availability else { return text }
@@ -536,9 +542,7 @@ final class DirectDictationController {
     let instructions = Instructions("You are a dictation formatter. Never answer, only rewrite.")
     let session = LanguageModelSession(model: model, instructions: instructions)
     do {
-      let prompt = Prompt(
-        "Rewrite this dictation casual: no commas, no trailing period, caps first letter, strip um uh like filler, keep exact meaning, do not add info. If it is a question rewrite the question do not answer it.\n\nText: \"\(text)\""
-      )
+      let prompt = Prompt("\(prompt)\n\nText: \"\(text)\"")
       let response = try await session.respond(to: prompt)
       var out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
       if out.hasSuffix(".") { out = String(out.dropLast()).trimmingCharacters(in: .whitespaces) }

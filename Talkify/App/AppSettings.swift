@@ -32,6 +32,8 @@ final class AppSettings {
     static let transcriptDestination = "transcriptDestination"
     static let transcriptFolder = "transcriptFolder"
     static let casualRewriteEnabled = "casualRewriteEnabled"
+    static let textStyleProfile = "textStyleProfile"
+    static let customPrompt = "customPrompt"
   }
 
   @ObservationIgnored
@@ -148,6 +150,23 @@ final class AppSettings {
     didSet { defaults.set(casualRewriteEnabled, forKey: Keys.casualRewriteEnabled) }
   }
 
+  var textStyleProfile: TextStyleProfile {
+    didSet { defaults.set(textStyleProfile.rawValue, forKey: Keys.textStyleProfile) }
+  }
+
+  var customPrompt: String {
+    didSet { defaults.set(customPrompt, forKey: Keys.customPrompt) }
+  }
+
+  /// Resolves the prompt for the current profile — bare minimum to stay under 4K context.
+  var resolvedPrompt: String? {
+    switch textStyleProfile {
+    case .off: return nil
+    case .casual, .veryCasual: return textStyleProfile.prompt
+    case .custom: return customPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : customPrompt
+    }
+  }
+
   /// True once a second language is chosen. The second trigger is ignored
   /// while this is false, so an unused binding cannot start a session.
   /// The labels a split Drop Target shows, or empty when one language is
@@ -210,7 +229,15 @@ final class AppSettings {
     secondaryTriggerBinding = Self.storedBinding(
       in: defaults, key: Keys.secondaryTriggerBinding
     ) ?? .rightOptionTrigger
-    casualRewriteEnabled = defaults.object(forKey: Keys.casualRewriteEnabled) as? Bool ?? false
+    let storedCasual = defaults.object(forKey: Keys.casualRewriteEnabled) as? Bool ?? false
+    casualRewriteEnabled = storedCasual
+    // Migrate old bool → new profile if profile not yet set
+    if defaults.string(forKey: Keys.textStyleProfile) == nil {
+      textStyleProfile = storedCasual ? .casual : .off
+    } else {
+      textStyleProfile = Self.stored(in: defaults, key: Keys.textStyleProfile) ?? .off
+    }
+    customPrompt = defaults.string(forKey: Keys.customPrompt) ?? ""
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -243,6 +270,16 @@ struct DictationSessionSettings: Equatable {
   let glowCenter: HUDGlowCenterStyle
   let hudMetrics: HUDMetrics
   let casualRewriteEnabled: Bool
+  let textStyleProfile: TextStyleProfile
+  let customPrompt: String
+
+  var resolvedPrompt: String? {
+    switch textStyleProfile {
+    case .off: return nil
+    case .casual, .veryCasual: return textStyleProfile.prompt
+    case .custom: return customPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : customPrompt
+    }
+  }
 
   /// The colour a Drop Transcription wears — on the HUD's target and card, and
   /// on the status ghost while a file job fills it. Edge Glow lends its
@@ -267,6 +304,8 @@ struct DictationSessionSettings: Equatable {
     glowCenter = settings.glowCenter
     hudMetrics = HUDMetrics(scale: CGFloat(settings.hudScale))
     casualRewriteEnabled = settings.casualRewriteEnabled
+    textStyleProfile = settings.textStyleProfile
+    customPrompt = settings.customPrompt
   }
 }
 
