@@ -300,6 +300,7 @@ struct DictationSessionSettings: Equatable {
   let textStyleProfile: TextStyleProfile
   let customPrompt: String
   let dictionaryVocabulary: [String]
+  let dictionary: UserDictionary
 
   var resolvedPrompt: String? {
     switch textStyleProfile {
@@ -348,6 +349,7 @@ struct DictationSessionSettings: Equatable {
     textStyleProfile = settings.textStyleProfile
     customPrompt = settings.customPrompt
     dictionaryVocabulary = settings.dictionary.vocabulary
+    dictionary = settings.dictionary
   }
 }
 

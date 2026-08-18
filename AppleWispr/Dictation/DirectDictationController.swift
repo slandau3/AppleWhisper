@@ -449,22 +449,21 @@ final class DirectDictationController {
       guard let self else { return }
       do {
         let rawText = try await speechService.finish()
-        // Casual rewrite — on-device FoundationModels, no extra download beyond
-        // the ~3B model already in macOS 26 if Apple Intelligence is enabled.
+        let dictionaryText = DictionaryReplacements(self.currentSessionSettings?.dictionary ?? UserDictionary()).apply(to: rawText)
         let text: String
         if let sessionSettings = self.currentSessionSettings,
           let prompt = sessionSettings.resolvedPrompt,
-          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          !dictionaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
-          text = await self.casualRewrite(rawText, prompt: prompt)
+          text = await self.casualRewrite(dictionaryText, prompt: prompt)
         } else if let sessionSettings = self.currentSessionSettings,
           sessionSettings.casualRewriteEnabled,
-          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          !dictionaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
           // Back-compat for old toggle
-          text = await self.casualRewrite(rawText, prompt: TextStyleProfile.casual.prompt)
+          text = await self.casualRewrite(dictionaryText, prompt: TextStyleProfile.casual.prompt)
         } else {
-          text = rawText
+          text = dictionaryText
         }
         hudController.hide()
         let outcome = await textInsertionService.insert(text, into: focusedTarget)

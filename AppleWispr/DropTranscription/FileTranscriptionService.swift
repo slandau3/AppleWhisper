@@ -44,6 +44,7 @@ actor FileTranscriptionService {
   func transcribe(
     url: URL,
     localeIdentifier: String,
+    dictionary: UserDictionary = UserDictionary(),
     onProgress: @escaping @Sendable (Double) -> Void
   ) async throws -> Transcript {
     guard SpeechTranscriber.isAvailable else { throw Failure.unavailable }
@@ -85,7 +86,8 @@ actor FileTranscriptionService {
       await analyzer.cancelAndFinishNow()
     }
 
-    let text = try await collected.trimmingCharacters(in: .whitespacesAndNewlines)
+    let rawText = try await collected.trimmingCharacters(in: .whitespacesAndNewlines)
+    let text = DictionaryReplacements(dictionary).apply(to: rawText)
     guard !text.isEmpty else { throw Failure.emptyTranscript }
 
     onProgress(1)

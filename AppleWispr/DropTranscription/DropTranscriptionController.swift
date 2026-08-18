@@ -199,6 +199,7 @@ final class DropTranscriptionController {
         let transcript = try await transcriptionService.transcribe(
           url: url,
           localeIdentifier: localeIdentifier,
+          dictionary: settings.dictionary,
           onProgress: { fraction in
             Task { @MainActor [weak self] in self?.onProgressChange?(fraction) }
           }
