@@ -44,15 +44,33 @@ struct UserDictionary: Equatable, Codable, Sendable {
     let decodedVocabulary = try container.decodeIfPresent([String].self, forKey: .vocabulary) ?? []
     let decodedReplacements = try container.decodeIfPresent([Replacement].self, forKey: .replacements) ?? []
     let decodedWholeWords = try container.decodeIfPresent(Bool.self, forKey: .replacementsWholeWords) ?? true
-    let filteredVocabulary = decodedVocabulary
-      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-      .filter { !$0.isEmpty }
-    vocabulary = Array(filteredVocabulary.prefix(Self.vocabularyCap))
-    let filteredReplacements = decodedReplacements.filter {
-      !$0.heard.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        && !$0.written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    var seen = Set<String>()
+    var deduped: [String] = []
+    for word in decodedVocabulary {
+      let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { continue }
+      let lower = trimmed.lowercased()
+      guard !seen.contains(lower) else { continue }
+      seen.insert(lower)
+      deduped.append(trimmed)
     }
-    replacements = Array(filteredReplacements.prefix(Self.replacementsCap))
+    vocabulary = Array(deduped.prefix(Self.vocabularyCap))
+    var seenHeard = Set<String>()
+    var dedupedReplacements: [Replacement] = []
+    for replacement in decodedReplacements {
+      let trimmedHeard = replacement.heard.trimmingCharacters(in: .whitespacesAndNewlines)
+      let trimmedWritten = replacement.written.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmedHeard.isEmpty, !trimmedWritten.isEmpty else { continue }
+      let lowerHeard = trimmedHeard.lowercased()
+      guard !seenHeard.contains(lowerHeard) else { continue }
+      seenHeard.insert(lowerHeard)
+      if trimmedHeard == replacement.heard && trimmedWritten == replacement.written {
+        dedupedReplacements.append(replacement)
+      } else {
+        dedupedReplacements.append(Replacement(id: replacement.id, heard: trimmedHeard, written: trimmedWritten))
+      }
+    }
+    replacements = Array(dedupedReplacements.prefix(Self.replacementsCap))
     replacementsWholeWords = decodedWholeWords
   }
 
