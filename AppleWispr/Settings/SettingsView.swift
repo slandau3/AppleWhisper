@@ -98,10 +98,10 @@ private struct SettingsContent: View {
   @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
-    // Dictionary already provides its own Form with grouped style; avoid
-    // double-wrapping it in the outer ScrollView that the VStack+Card panes use.
-    if section == .dictionary {
-      DictionarySettingsView(settings: settings)
+    // Form-based panes provide their own grouped Form + scroll handling;
+    // avoid double-wrapping them in the outer ScrollView that VStack+Card panes use.
+    if isFormPane {
+      formPane
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     } else {
       ScrollView {
@@ -143,6 +143,29 @@ private struct SettingsContent: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .scrollEdgeEffectStyleSoftIfAvailable()
+    }
+  }
+
+  private var isFormPane: Bool {
+    switch section {
+    case .appearance, .sounds, .textStyle, .dictionary: true
+    case .dropTranscription, .readAloud, .language, .shortcuts, .updates, .insights: false
+    }
+  }
+
+  @ViewBuilder
+  private var formPane: some View {
+    switch section {
+    case .appearance:
+      AppearanceSettingsView(settings: settings)
+    case .sounds:
+      SoundsSettingsView(settings: settings, sounds: sounds)
+    case .textStyle:
+      TextStyleSettingsView(settings: settings)
+    case .dictionary:
+      DictionarySettingsView(settings: settings)
+    default:
+      EmptyView()
     }
   }
 }

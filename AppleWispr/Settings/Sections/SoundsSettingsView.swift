@@ -11,52 +11,68 @@ struct SoundsSettingsView: View {
   @State private var previewTask: Task<Void, Never>?
 
   var body: some View {
-    SettingsCard(title: "Sounds") {
-      SettingsRow(
-        title: "Play sounds",
-        description: "Play cues when dictation and file transcription begin, "
-          + "end, and deliver their text"
-      ) {
-        Toggle("Play sounds", isOn: $settings.dictationSoundsEnabled)
-          .labelsHidden()
-          .toggleStyle(.switch)
-      }
-
-      SettingsPickerRow(
-        title: "Sound set",
-        description: "The sounds used when a session begins and ends",
-        options: DictationSoundSet.settingsCases,
-        optionLabel: { $0.rawValue },
-        selection: $settings.soundSet
-      )
-      .disabled(!settings.dictationSoundsEnabled)
-
-      SettingsSliderRow(
-        title: "Volume",
-        description: "The volume of every sound AppleWispr plays",
-        value: $settings.dictationSoundVolume,
-        range: DictationSoundSettings.volumeRange,
-        valueLabel: { "\(Int(($0 * 100).rounded()))%" }
-      )
-      .disabled(!settings.dictationSoundsEnabled)
-
-      SettingsRow(
-        title: "Preview",
-        description: "Play the selected begin and end sounds"
-      ) {
-        Button {
-          playPreview()
-        } label: {
-          Text(isPreviewing ? "Playing…" : "Play preview")
+    Form {
+      Section("Sounds") {
+        Toggle(isOn: $settings.dictationSoundsEnabled) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Play sounds")
+            Text("Play cues when dictation and file transcription begin, end, and deliver their text")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
         }
-        .buttonStyle(SettingsButtonStyle())
-        .disabled(
-          isPreviewing
-            || !settings.dictationSoundsEnabled
-            || !sounds.hasPreviewSounds(for: settings.soundSet)
-        )
+        .toggleStyle(.switch)
+
+        Picker("Sound set", selection: $settings.soundSet) {
+          ForEach(DictationSoundSet.settingsCases, id: \.self) { set in
+            Text(set.rawValue).tag(set)
+          }
+        }
+        .pickerStyle(.menu)
+        .help("The sounds used when a session begins and ends")
+        .disabled(!settings.dictationSoundsEnabled)
+
+        LabeledContent("Volume") {
+          HStack(spacing: 12) {
+            Slider(value: $settings.dictationSoundVolume, in: DictationSoundSettings.volumeRange)
+              .frame(width: 150)
+              .tint(SettingsTheme.accent)
+              .accessibilityLabel("Volume")
+            Text("\(Int((settings.dictationSoundVolume * 100).rounded()))%")
+              .monospacedDigit()
+              .foregroundStyle(.secondary)
+              .frame(width: 40, alignment: .trailing)
+          }
+        }
+        .help("The volume of every sound AppleWispr plays")
+        .disabled(!settings.dictationSoundsEnabled)
+
+        HStack {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Preview")
+            Text("Play the selected begin and end sounds")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+          Spacer()
+          Button {
+            playPreview()
+          } label: {
+            Text(isPreviewing ? "Playing…" : "Play preview")
+          }
+          .buttonStyle(SettingsButtonStyle())
+          .controlSize(.small)
+          .disabled(
+            isPreviewing
+              || !settings.dictationSoundsEnabled
+              || !sounds.hasPreviewSounds(for: settings.soundSet)
+          )
+        }
       }
     }
+    .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
+    .contentMargins(.top, 8, for: .scrollContent)
     .onChange(of: settings.soundSet) {
       cancelPreview()
     }

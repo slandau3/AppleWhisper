@@ -59,9 +59,8 @@ struct TextStyleSettingsView: View {
   @Bindable var settings: AppSettings
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      // Hero preview — what you say → what you get
-      SettingsCard(title: "Live preview") {
+    Form {
+      Section("Live preview") {
         let profile = settings.textStyleProfile
         let input = profile.exampleInput
         let output = profile == .custom && !settings.customPrompt.isEmpty ? "(custom) \"\(profile.exampleOutput)\"" : profile.exampleOutput
@@ -94,54 +93,44 @@ struct TextStyleSettingsView: View {
           .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
         }
+        .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
       }
 
-      // Profile picker — 2x2 native cards
-      SettingsCard(title: "Style") {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+      Section {
+        Picker("Profile", selection: $settings.textStyleProfile) {
           ForEach(TextStyleProfile.allCases) { profile in
-            let isSelected = settings.textStyleProfile == profile
-            Button {
-              withAnimation(.easeOut(duration: 0.18)) { settings.textStyleProfile = profile }
-            } label: {
-              VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                  Image(systemName: profile.icon).font(.system(size: 14, weight: .medium)).foregroundStyle(isSelected ? SettingsTheme.accent : .secondary)
-                    .frame(width: 22, height: 22).background(isSelected ? SettingsTheme.accent.opacity(0.14) : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                  Text(profile.displayName).font(.system(size: 13, weight: .semibold))
-                  Spacer()
-                  if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(SettingsTheme.accent).font(.system(size: 14)) }
-                }
-                Text(profile.description).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(12)
-              .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                  .fill(isSelected ? SettingsTheme.accent.opacity(0.10) : Color.white.opacity(0.04))
-              )
-              .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                  .stroke(isSelected ? SettingsTheme.accent : Color.white.opacity(0.07), lineWidth: isSelected ? 1 : 0.5)
-              )
-              .shadow(color: .black.opacity(isSelected ? 0.10 : 0), radius: 6, x: 0, y: 2)
-            }
-            .buttonStyle(.plain)
+            Text(profile.displayName).tag(profile)
           }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 12))
+        .listRowBackground(Color.clear)
 
-        if settings.textStyleProfile == .custom {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Custom instruction").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+        // Description for the selected profile
+        Text(settings.textStyleProfile.description)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+      } header: {
+        Text("Style")
+      } footer: {
+        VStack(alignment: .leading, spacing: 8) {
+          if settings.textStyleProfile == .custom {
             TextField("e.g. Rewrite casual, keep meaning, no emojis", text: $settings.customPrompt)
-              .textFieldStyle(.roundedBorder).font(.system(size: 13))
+              .textFieldStyle(.roundedBorder)
+              .font(.system(size: 13))
           }
-          .padding(.top, 4)
+          Text("Per-app Styles (Slack → Very Casual, Mail → Formal) coming next — like Wispr Flow. This build uses one global profile.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.top, 4)
       }
-
-      Text("Per-app Styles (Slack → Very Casual, Mail → Formal) coming next — like Wispr Flow. This build uses one global profile.")
-        .font(.system(size: 11)).foregroundStyle(.tertiary).frame(maxWidth: .infinity, alignment: .leading)
     }
+    .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
+    .contentMargins(.top, 8, for: .scrollContent)
   }
 }

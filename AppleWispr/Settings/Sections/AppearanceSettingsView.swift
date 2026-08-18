@@ -19,74 +19,108 @@ struct AppearanceSettingsView: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      SettingsPreviewCard(settings: settings)
+    Form {
+      Section("Voice visual") {
+        SettingsPreviewCard(settings: settings)
+          .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+          .listRowBackground(Color.clear)
 
-      SettingsCard(title: "Voice visual") {
-        SettingsPickerRow(
-          title: "While listening",
-          description: "The visual shown during Direct Dictation",
-          options: HUDVoiceVisualStyle.allCases,
-          optionLabel: { $0.rawValue },
-          selection: $settings.voiceVisual
-        )
+        Picker("While listening", selection: $settings.voiceVisual) {
+          ForEach(HUDVoiceVisualStyle.allCases, id: \.self) { style in
+            Text(style.rawValue).tag(style)
+          }
+        }
+        .pickerStyle(.menu)
+        .help("The visual shown during Direct Dictation")
 
         if Self.showsWaveformOptions(for: settings.voiceVisual) {
-          SettingsPickerRow(
-            title: "Waveform style",
-            description: "The shape and motion of the waveform",
-            options: HUDWaveformStyle.allCases,
-            optionLabel: { $0.rawValue },
-            selection: $settings.waveformStyle
-          )
+          Picker("Waveform style", selection: $settings.waveformStyle) {
+            ForEach(HUDWaveformStyle.allCases, id: \.self) { style in
+              Text(style.rawValue).tag(style)
+            }
+          }
+          .pickerStyle(.menu)
+          .help("The shape and motion of the waveform")
         }
 
         if Self.showsGlowOptions(for: settings.voiceVisual) {
-          SettingsPickerRow(
-            title: "Glow palette",
-            description: "The colors used by the edge beam",
-            options: HUDGlowPalette.allCases,
-            optionLabel: { $0.rawValue },
-            selection: $settings.glowPalette
-          )
+          Picker("Glow palette", selection: $settings.glowPalette) {
+            ForEach(HUDGlowPalette.allCases, id: \.self) { palette in
+              Text(palette.rawValue).tag(palette)
+            }
+          }
+          .pickerStyle(.menu)
+          .help("The colors used by the edge beam")
 
-          SettingsPickerRow(
-            title: "Glow center",
-            description: "The visual inside the edge beam",
-            options: HUDGlowCenterStyle.settingsCases,
-            optionLabel: { $0.rawValue },
-            selection: $settings.glowCenter
-          )
+          Picker("Glow center", selection: $settings.glowCenter) {
+            ForEach(HUDGlowCenterStyle.settingsCases, id: \.self) { style in
+              Text(style.rawValue).tag(style)
+            }
+          }
+          .pickerStyle(.menu)
+          .help("The visual inside the edge beam")
         }
       }
 
-      SettingsCard(title: "Motion and layout") {
-        SettingsSliderRow(
-          title: "HUD size",
-          description: "How much room the HUD takes on screen",
-          value: $settings.hudScale,
-          range: Double(
-            HUDMetrics.minimumScale(for: settings.voiceVisual, reduceMotion: reduceMotion)
-          )...Double(HUDMetrics.maximumScale),
-          valueLabel: { "\(Int(($0 * 100).rounded()))%" }
-        )
+      Section("Motion and layout") {
+        LabeledContent("HUD size") {
+          HStack(spacing: 12) {
+            Slider(value: steppedHUDScale, in: hudScaleRange)
+              .frame(width: 150)
+              .tint(SettingsTheme.accent)
+              .accessibilityLabel("HUD size")
+              .accessibilityValue("\(Int((hudScaleDisplay * 100).rounded()))%")
+            Text("\(Int((hudScaleDisplay * 100).rounded()))%")
+              .monospacedDigit()
+              .foregroundStyle(.secondary)
+              .frame(width: 40, alignment: .trailing)
+          }
+        }
+        .help("How much room the HUD takes on screen")
 
-        SettingsPickerRow(
-          title: "Reveal style",
-          description: "How the HUD appears when Direct Dictation starts",
-          options: HUDRevealStyle.allCases,
-          optionLabel: { $0.rawValue },
-          selection: $settings.revealStyle
-        )
+        Picker("Reveal style", selection: $settings.revealStyle) {
+          ForEach(HUDRevealStyle.allCases, id: \.self) { style in
+            Text(style.rawValue).tag(style)
+          }
+        }
+        .pickerStyle(.menu)
+        .help("How the HUD appears when Direct Dictation starts")
 
-        SettingsPickerRow(
-          title: "Long draft behavior",
-          description: "How the HUD handles longer dictated text",
-          options: HUDLongDraftStyle.allCases,
-          optionLabel: { $0.rawValue },
-          selection: $settings.longDraftStyle
-        )
+        Picker("Long draft behavior", selection: $settings.longDraftStyle) {
+          ForEach(HUDLongDraftStyle.allCases, id: \.self) { style in
+            Text(style.rawValue).tag(style)
+          }
+        }
+        .pickerStyle(.menu)
+        .help("How the HUD handles longer dictated text")
       }
     }
+    .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
+    .contentMargins(.top, 8, for: .scrollContent)
+  }
+
+  // MARK: - HUD scale helpers (step snapping so the slider stays repeatable)
+
+  private var hudScaleRange: ClosedRange<Double> {
+    Double(HUDMetrics.minimumScale(for: settings.voiceVisual, reduceMotion: reduceMotion))
+      ... Double(HUDMetrics.maximumScale)
+  }
+
+  private var hudScaleDisplay: Double {
+    min(max(settings.hudScale, hudScaleRange.lowerBound), hudScaleRange.upperBound)
+  }
+
+  private var steppedHUDScale: Binding<Double> {
+    Binding(
+      get: { settings.hudScale },
+      set: { newValue in
+        let step = 0.05
+        let range = hudScaleRange
+        let steps = ((newValue - range.lowerBound) / step).rounded()
+        let snapped = range.lowerBound + steps * step
+        settings.hudScale = min(max(snapped, range.lowerBound), range.upperBound)
+      }
+    )
   }
 }
