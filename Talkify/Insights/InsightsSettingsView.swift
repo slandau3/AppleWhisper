@@ -51,9 +51,6 @@ struct InsightsSettingsView: View {
         .insightsCard()
       } else {
         ActivityHeatmapCard(summary: summary, days: tracker.heatmap())
-        RhythmCard(days: tracker.heatmap())
-        WordsTrendChart(days: timeline)
-        SessionsTrendChart(days: timeline)
       }
     }
     .task {

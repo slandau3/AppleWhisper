@@ -45,31 +45,48 @@ struct TextStyleSettingsView: View {
         Text("Pick how LocalWispr formats your dictation — like Wispr Flow Styles")
           .font(.caption)
           .foregroundStyle(.secondary)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
           ForEach(TextStyleProfile.allCases) { profile in
             let isSelected = settings.textStyleProfile == profile
-            let example: String = {
+            let icon: String = {
               switch profile {
-              case .off: return "\"So um hey Steve, like...\" (raw)"
-              case .casual: return "\"Hey Steve are you free tomorrow\""
-              case .veryCasual: return "\"hey steve are you free tomorrow\""
-              case .custom: return settings.customPrompt.isEmpty ? "\"(your prompt)\"" : "\"\(settings.customPrompt.prefix(24))…\""
+              case .off: return "slash.circle"
+              case .casual: return "text.quote"
+              case .veryCasual: return "face.smiling"
+              case .custom: return "pencil"
               }
             }()
-            VStack(alignment: .leading, spacing: 6) {
-              Text(profile.displayName).font(.callout.weight(.semibold))
-              Text(profile.description).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-              Text(example).font(.caption2).foregroundStyle(.tertiary).lineLimit(2)
+            let example: String = {
+              switch profile {
+              case .off: return "So um hey Steve, like are you free tomorrow?"
+              case .casual: return "Hey Steve are you free tomorrow"
+              case .veryCasual: return "hey steve are you free tomorrow"
+              case .custom: return settings.customPrompt.isEmpty ? "Your prompt will rewrite it" : String(settings.customPrompt.prefix(40))
+              }
+            }()
+            VStack(alignment: .leading, spacing: 8) {
+              HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundStyle(isSelected ? SettingsTheme.accent : .secondary)
+                Text(profile.displayName).font(.callout.weight(.semibold))
+                Spacer()
+                if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(SettingsTheme.accent).font(.system(size: 14)) }
+              }
+              Text(profile.description).font(.caption2).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              Text("\"\(example)\"")
+                .font(.caption2).foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 8).padding(.vertical, 6)
+                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
+            .padding(12)
             .background(
-              RoundedRectangle(cornerRadius: 10).fill(isSelected ? Color.accentColor.opacity(0.18) : Color.white.opacity(0.06))
+              RoundedRectangle(cornerRadius: 12).fill(isSelected ? SettingsTheme.accent.opacity(0.14) : Color.white.opacity(0.05))
             )
             .overlay(
-              RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : Color.white.opacity(0.1), lineWidth: isSelected ? 2 : 1)
+              RoundedRectangle(cornerRadius: 12).stroke(isSelected ? SettingsTheme.accent : Color.white.opacity(0.08), lineWidth: isSelected ? 1.5 : 1)
             )
-            .onTapGesture { settings.textStyleProfile = profile }
+            .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { settings.textStyleProfile = profile } }
           }
         }
 
