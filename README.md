@@ -136,6 +136,11 @@ Code is organized into folders, callbacks only flow one way from the main wiring
 
 ## Roadmap
 
+The feature-by-feature comparison against Wispr Flow — what we have, what we
+don't, and the v1 order for closing the gap — lives in
+[`docs/wispr-flow-parity.md`](docs/wispr-flow-parity.md). The short version:
+**Dictionary** first, then Snippets, per-app styles, and a Command Mode core.
+
 - **Live Captions & Meeting Transcripts**. Ephemeral captions from a selected app's audio (Chrome, YouTube, meeting apps), and the saved, timestamped transcript as a separate action. The domain design already lives in `CONTEXT.md`; the recognition pipeline is ready for non-microphone audio.
 - **Text cleanup**. Optional on-device polishing of dictated text (fillers, punctuation) once the raw-insertion core is benchmarked. Version 1 deliberately inserts exactly what you said.
 - **Snippets**. Saved text blocks inserted by a spoken trigger word: say your trigger mid-dictation and the whole block lands instead.
