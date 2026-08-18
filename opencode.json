@@ -3,7 +3,7 @@
   "mcp": {
     "xcodebuildmcp": {
       "type": "local",
-      "command": ["npx", "-y", "xcodebuildmcp@latest", "mcp"],
+      "command": ["npx", "-y", "xcodebuildmcp@2.7.0", "mcp"],
       "enabled": true
     }
   },
@@ -21,9 +21,11 @@
       "xcodebuild -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug build*": "allow",
       "xcodebuild build -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug -destination*": "allow",
       "xcodebuild test -project AppleWispr.xcodeproj -scheme AppleWispr -destination*": "allow",
+      "xcodebuild -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -configuration Debug build*": "allow",
       "xcodebuild build -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -configuration Debug -destination*": "allow",
       "xcodebuild test -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -destination*": "allow",
       "xcodebuild build-for-testing -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -destination*": "allow",
+      "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -configuration Debug build*": "allow",
       "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -configuration Debug -destination*": "allow",
       "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -destination*": "allow",
       "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild build-for-testing -project \"AppleWispr.xcodeproj\" -scheme \"AppleWispr\" -destination*": "allow",
