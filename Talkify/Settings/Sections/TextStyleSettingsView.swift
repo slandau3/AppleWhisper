@@ -67,24 +67,25 @@ struct TextStyleSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
               HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 13, weight: .medium)).foregroundStyle(isSelected ? SettingsTheme.accent : .secondary)
-                Text(profile.displayName).font(.callout.weight(.semibold))
+                Text(profile.displayName).font(.system(size: 13, weight: .semibold, design: .rounded))
                 Spacer()
-                if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(SettingsTheme.accent).font(.system(size: 14)) }
+                if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(SettingsTheme.accent).font(.system(size: 13)) }
               }
-              Text(profile.description).font(.caption2).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+              Text(profile.description).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
               Text("\"\(example)\"")
-                .font(.caption2).foregroundStyle(.white.opacity(0.85))
+                .font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.88))
                 .padding(.horizontal, 8).padding(.vertical, 6)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
             .background(
-              RoundedRectangle(cornerRadius: 12).fill(isSelected ? SettingsTheme.accent.opacity(0.14) : Color.white.opacity(0.05))
+              RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isSelected ? SettingsTheme.accent.opacity(0.12) : Color.white.opacity(0.04))
+                .shadow(color: .black.opacity(isSelected ? 0.08 : 0), radius: 4, x: 0, y: 2)
             )
             .overlay(
-              RoundedRectangle(cornerRadius: 12).stroke(isSelected ? SettingsTheme.accent : Color.white.opacity(0.08), lineWidth: isSelected ? 1.5 : 1)
+              RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(isSelected ? SettingsTheme.accent.opacity(0.9) : Color.white.opacity(0.07), lineWidth: isSelected ? 1 : 0.5)
             )
             .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { settings.textStyleProfile = profile } }
           }
