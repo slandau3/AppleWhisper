@@ -309,4 +309,17 @@ enum UsageMetrics {
     }
     return UsageDay(date: adjustedDate, calendar: calendar)
   }
+
+  // MARK: - WhisperFlow-style rhythm (weekday distribution)
+  static func weekdayWordCounts(
+    for document: UsageDocument,
+    calendar: Calendar
+  ) -> [Int: Int] {
+    var counts: [Int: Int] = [:]
+    for usage in document.days where usage.wordCount > 0 {
+      guard let weekday = usage.day.weekday(in: calendar) else { continue }
+      counts[weekday, default: 0] += max(usage.wordCount, 0)
+    }
+    return counts
+  }
 }

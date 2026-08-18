@@ -53,6 +53,7 @@ struct InsightsSettingsView: View {
         WordsTrendChart(days: timeline)
         SessionsTrendChart(days: timeline)
         ActivityHeatmapCard(summary: summary, days: tracker.heatmap())
+        RhythmCard(days: tracker.heatmap())
       }
     }
     .task {
@@ -344,6 +345,29 @@ private struct ActivityHeatmapCard: View {
       + "longest \(InsightsFormat.count(summary.longestStreak, singular: "day"))"
   }
 
+  // WhisperFlow-style: streak days glow (only when streak > 1)
+  private var streakDays: Set<UsageDay> {
+    guard summary.currentStreak > 1 else { return [] }
+    let calendar = UsageMetrics.localCalendar()
+    // Find most recent active day (today or yesterday)
+    let sortedActive = days.filter { $0.wordCount > 0 && !$0.isFuture }
+      .map(\.day)
+      .sorted()
+    guard let last = sortedActive.last else { return [] }
+    var streak: Set<UsageDay> = []
+    var cursor: UsageDay? = last
+    var count = 0
+    while let day = cursor, count < summary.currentStreak {
+      // Only include if active
+      if days.first(where: { $0.day == day })?.wordCount ?? 0 > 0 {
+        streak.insert(day)
+        count += 1
+      }
+      cursor = day.date(in: calendar).flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }.map { UsageDay(date: $0, calendar: calendar) }
+    }
+    return streak
+  }
+
   var body: some View {
     InsightChartSurface(
       title: "Activity",
@@ -351,8 +375,66 @@ private struct ActivityHeatmapCard: View {
       tint: InsightsPalette.words,
       subtitle: subtitle
     ) {
-      ActivityHeatmapChart(days: days)
+      ActivityHeatmapChart(days: days, streakDays: streakDays)
       ActivityLegend()
+      if summary.currentStreak > 1 {
+        Text("Streak glows — like Whisper Flow — only on the \(summary.currentStreak) days in your current run")
+          .font(.caption2)
+          .foregroundStyle(.tertiary)
+      }
+    }
+  }
+}
+
+private struct RhythmCard: View {
+  let days: [UsageHeatmapDay]
+
+  private var weekdayTotals: [(label: String, words: Int)] {
+    let calendar = UsageMetrics.localCalendar()
+    var totals: [Int: Int] = [:]
+    for day in days where !day.isFuture && day.wordCount > 0 {
+      guard let weekday = day.day.weekday(in: calendar) else { continue }
+      totals[weekday, default: 0] += day.wordCount
+    }
+    let symbols = calendar.shortWeekdaySymbols
+    // Order Mon...Sun like Whisper Flow's day-of-week, but respect calendar.firstWeekday
+    return (0..<7).map { offset in
+      let weekday = (calendar.firstWeekday - 1 + offset) % 7 + 1 // 1...7
+      let label = symbols[weekday - 1]
+      return (label, totals[weekday, default: 0])
+    }
+  }
+
+  private var busiest: String? {
+    weekdayTotals.max(by: { $0.words < $1.words }).map { "\($0.label) · \($0.words.formatted()) words" }
+  }
+
+  var body: some View {
+    InsightChartSurface(
+      title: "Rhythm",
+      symbol: "clock",
+      tint: InsightsPalette.time,
+      subtitle: busiest.map { "Busiest · \($0)" } ?? "No weekday data yet"
+    ) {
+      Chart(weekdayTotals, id: \.label) { item in
+        BarMark(
+          x: .value("Words", item.words),
+          y: .value("Weekday", item.label)
+        )
+        .foregroundStyle(InsightsPalette.time.opacity(item.words > 0 ? 0.9 : 0.18))
+        .cornerRadius(4)
+      }
+      .chartXAxis(.hidden)
+      .chartYAxis {
+        AxisMarks { value in
+          AxisValueLabel {
+            if let label = value.as(String.self) {
+              Text(label).font(.caption).foregroundStyle(.secondary)
+            }
+          }
+        }
+      }
+      .frame(height: 140)
     }
   }
 }
@@ -365,7 +447,7 @@ private struct ActivityHeatmapChart: View {
   private let monthTicks: [Double]
   private let weekdayLabels: [String]
 
-  init(days: [UsageHeatmapDay]) {
+  init(days: [UsageHeatmapDay], streakDays: Set<UsageDay> = []) {
     let calendar = UsageMetrics.localCalendar()
     let maximumWordCount = days.lazy
       .filter { !$0.isFuture }
@@ -381,14 +463,15 @@ private struct ActivityHeatmapChart: View {
       } else {
         intensity = 1
       }
+      let isStreak = streakDays.contains(day.day)
 
       return HeatmapChartDay(
         week: Double(index / 7),
         row: Double(6 - index % 7),
-        state: day.isFuture ? "Future" : day.wordCount > 0 ? "Active" : "Inactive",
+        state: isStreak ? "Streak" : day.isFuture ? "Future" : day.wordCount > 0 ? "Active" : "Inactive",
         intensity: intensity,
         accessibilityLabel: date.formatted(date: .complete, time: .omitted),
-        accessibilityValue: "\(day.wordCount.formatted()) words dictated",
+        accessibilityValue: "\(day.wordCount.formatted()) words dictated" + (isStreak ? " · streak" : ""),
         isFuture: day.isFuture
       )
     }
@@ -428,9 +511,10 @@ private struct ActivityHeatmapChart: View {
       .cornerRadius(3)
     }
     .chartForegroundStyleScale(
-      domain: ["Active", "Inactive", "Future"],
+      domain: ["Active", "Streak", "Inactive", "Future"],
       range: [
         InsightsPalette.words,
+        InsightsPalette.words.opacity(0.95),
         Color.secondary.opacity(0.18),
         .clear,
       ]
