@@ -21,7 +21,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		9E87DA66302384C5007A1A70 /* Talkify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LocalWispr.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9E87DA66302384C5007A1A70 /* Talkify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AppleWhisper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9E87DA73302384C5007A1A70 /* TalkifyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TalkifyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -364,6 +364,7 @@
 				INFOPLIST_FILE = Talkify/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Apple Whisper";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talkify uses the microphone to transcribe your speech on this Mac.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
@@ -373,8 +374,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.LocalWispr;
-				PRODUCT_NAME = LocalWispr;
+				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.AppleWhisper;
+				PRODUCT_NAME = AppleWhisper;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = NO;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
@@ -404,6 +405,7 @@
 				INFOPLIST_FILE = Talkify/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Apple Whisper";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Talkify uses the microphone to transcribe your speech on this Mac.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
@@ -414,8 +416,8 @@
 				);
 				LLVM_LTO = YES_THIN;
 				MARKETING_VERSION = 0.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.LocalWispr;
-				PRODUCT_NAME = LocalWispr;
+				PRODUCT_BUNDLE_IDENTIFIER = com.slandau.AppleWhisper;
+				PRODUCT_NAME = AppleWhisper;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				STRIP_INSTALLED_PRODUCT = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = NO;
@@ -446,7 +448,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LocalWispr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LocalWispr";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppleWhisper.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AppleWhisper";
 			};
 			name = Debug;
 		};
@@ -469,7 +471,7 @@
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LocalWispr.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LocalWispr";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AppleWhisper.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AppleWhisper";
 			};
 			name = Release;
 		};
