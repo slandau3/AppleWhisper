@@ -99,7 +99,8 @@ final class HUDStage {
         frame: screen.frame,
         safeAreaTop: screen.safeAreaInsets.top,
         auxiliaryTopLeftArea: screen.auxiliaryTopLeftArea,
-        auxiliaryTopRightArea: screen.auxiliaryTopRightArea
+        auxiliaryTopRightArea: screen.auxiliaryTopRightArea,
+        visibleFrame: screen.visibleFrame
       )
     }
     return HUDPlacement.selectDisplay(
@@ -232,6 +233,14 @@ final class HUDStage {
         self?.onCardEvent?(event)
       }
     )
+    // Non-notch fallback: float as a bottom pill at `visibleFrame`, not as a
+    // top-hugging notch shape. Shielding level (above menu bar/full-screen)
+    // is only correct where a housing exists to sit behind hardware.
+    if HUDNotchGeometry.hasMeasuredNotch(for: screen) {
+      panel.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
+    } else {
+      panel.level = .floating
+    }
     panel.setFrame(HUDNotchGeometry.windowFrame(for: screen), display: true)
     panel.orderFrontRegardless()
   }

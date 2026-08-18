@@ -105,7 +105,8 @@ enum HUDNotchGeometry {
   }
 
   /// The host window's frame: content size plus shadow slack, centered and
-  /// pinned to the top, clamped to the screen width.
+  /// pinned to the top on notched displays, or to the bottom pill position on
+  /// a display without a housing (ADR-0001 fallback).
   ///
   /// Sized for the standard metrics whatever the user's HUD size, so the
   /// window stays fixed per display (ADR-0001) and a smaller shape simply
@@ -117,6 +118,18 @@ enum HUDNotchGeometry {
     let height = closedSize(for: screen).height
       + max(metrics.waveBandHeight, metrics.visualBandHeight + metrics.maxTextBandHeight)
       + shadowPadding
+
+    // Non-notch fallback: sit as a bottom pill in the visibleFrame (above Dock
+    // / menu bar), not hugging the top edge where no housing exists.
+    if !hasMeasuredNotch(for: screen) {
+      let visible = screen.visibleFrame.isEmpty ? screen.frame : screen.visibleFrame
+      return CGRect(
+        x: visible.midX - width / 2,
+        y: visible.minY,
+        width: width,
+        height: height
+      )
+    }
 
     return CGRect(
       x: screen.frame.midX - width / 2,

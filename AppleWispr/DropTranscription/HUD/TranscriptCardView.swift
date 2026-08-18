@@ -3,6 +3,9 @@ import SwiftUI
 /// The finished transcript, offered back: a card to drag out or click to copy,
 /// with the deadline that will file it away draining underneath.
 struct TranscriptCardView: View {
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorSchemeContrast) private var contrast
+
   let style: DropHUDStyle
   let transcript: DropHUDContent.Transcript
   let isHovered: Bool
@@ -53,12 +56,11 @@ struct TranscriptCardView: View {
     .padding(.horizontal, 14 * style.scale)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background {
-      // Concentric with the outer HUD surface (20*scale) via DropHUDStyle.innerRadius
-      // (bottomCornerRadius − 6*scale). When ConcentricRectangle /
-      // NSView.cornerConfiguration.containerConcentric is available on macOS 26,
-      // prefer that API; see DropHUDStyle for the fallback computation.
-      RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
-        .fill(.white.opacity(isHovered ? 0.11 : 0.07))
+      // Concentric with the outer HUD surface (20*scale). On macOS 26 use the
+      // system ConcentricRectangle so inner and outer arcs share a centre
+      // automatically; on earlier OS fall back to the computed 14*scale
+      // (outer − 6*scale inset) via DropHUDStyle.innerRadius.
+      cardBackground
     }
     .overlay { dragLayer }
   }
@@ -98,12 +100,36 @@ struct TranscriptCardView: View {
     .background(.black.opacity(0.85), in: Capsule())
   }
 
+  @ViewBuilder
+  private var cardBackground: some View {
+    let baseOpacity: Double = {
+      // Respect reduceTransparency / increased contrast per liquid-glass.md
+      // guidance: translucency adapts, solid fallback with stronger border.
+      if reduceTransparency {
+        return isHovered ? 0.16 : 0.11
+      }
+      if contrast == .increased {
+        return isHovered ? 0.14 : 0.09
+      }
+      return isHovered ? 0.11 : 0.07
+    }()
+    Group {
+      if #available(macOS 26.0, *) {
+        ConcentricRectangle()
+          .fill(.white.opacity(baseOpacity))
+      } else {
+        RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
+          .fill(.white.opacity(baseOpacity))
+      }
+    }
+  }
+
   /// Shows the five seconds draining away, and stops when the pointer arrives.
   /// A surface that asks for an action has to make its deadline visible.
   private var dismissalHairline: some View {
     GeometryReader { proxy in
       Capsule()
-        .fill(.white.opacity(0.28))
+        .fill(.white.opacity(reduceTransparency ? 0.36 : 0.28))
         .frame(width: proxy.size.width * remaining)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
