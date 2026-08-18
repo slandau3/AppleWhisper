@@ -543,6 +543,7 @@ final class DirectDictationController {
       var out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
       if out.hasSuffix(".") { out = String(out.dropLast()).trimmingCharacters(in: .whitespaces) }
       out = out.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
+      if let first = out.first { out = String(first).uppercased() + out.dropFirst() }
       return out.isEmpty ? text : out
     } catch {
       return text
