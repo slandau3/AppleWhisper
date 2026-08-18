@@ -449,8 +449,8 @@ final class DirectDictationController {
       guard let self else { return }
       do {
         let rawText = try await speechService.finish()
-        // Deterministic replacements before LLM rewrite so user's canonical form survives casualisation.
-        let dictionaryText = DictionaryReplacements(self.currentSessionSettings?.dictionary ?? UserDictionary()).apply(to: rawText)
+    // Dictionary replacements disabled for now — raw transcription.
+    let dictionaryText = rawText // DictionaryReplacements(self.currentSessionSettings?.dictionary ?? UserDictionary()).apply(to: rawText)
         let text: String
         if let sessionSettings = self.currentSessionSettings,
           let prompt = sessionSettings.resolvedPrompt,
