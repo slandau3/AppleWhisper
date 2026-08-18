@@ -11,197 +11,190 @@ struct DictionarySettingsView: View {
   @FocusState private var vocabularyFieldFocused: Bool
   @FocusState private var heardFieldFocused: Bool
 
+  /// Deduplicated source for ForEach id:\.self — avoids duplicate-id crash
+  /// even if an older defaults blob somehow contained duplicates. UserDictionary
+  /// already dedupes on decode, this is a view-level guard.
+  private var dedupedVocabulary: [String] {
+    var seen = Set<String>()
+    var result: [String] = []
+    for word in settings.dictionary.vocabulary {
+      let lower = word.lowercased()
+      if seen.insert(lower).inserted {
+        result.append(word)
+      }
+    }
+    return result
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      vocabularyCard
-      replacementsCard
+    Form {
+      vocabularyRowsSection
+      vocabularyInputSection
+      replacementsRowsSection
+      replacementsInputSection
+      replacementsOptionsSection
     }
+    .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
+    .contentMargins(.top, 8, for: .scrollContent)
   }
 
-  private var vocabularyCard: some View {
-    SettingsCard(title: "Vocabulary") {
-      VStack(alignment: .leading, spacing: 0) {
-        if settings.dictionary.vocabulary.isEmpty {
-          HStack(spacing: 10) {
-            Image(systemName: "text.book.closed")
-              .font(.system(size: 13))
-              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
-            Text("No vocabulary yet. Add names, products, and jargon you use — AppleWispr will learn to spell them right.")
-              .font(.system(size: 12))
-              .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          .padding(.vertical, 12)
-          .padding(.horizontal, 2)
-        } else {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(settings.dictionary.vocabulary, id: \.self) { word in
-              HStack(spacing: 12) {
-                Text(word)
-                  .font(.system(size: 13))
-                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
-                  .lineLimit(1)
-                  .truncationMode(.tail)
-                Spacer()
-                Button {
-                  removeVocabulary(word)
-                } label: {
-                  Image(systemName: "trash")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(contrast == .increased ? 0.55 : 0.32))
-                    .frame(width: 22, height: 22)
-                    .background(Color.white.opacity(0.06), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Remove \(word)")
-                .help("Remove \(word)")
-              }
-              .padding(.vertical, 8)
-              .overlay(alignment: .bottom) {
-                Rectangle()
-                  .fill(.white.opacity(contrast == .increased ? 0.12 : 0.06))
-                  .frame(height: 0.5)
-              }
+  // MARK: - Vocabulary
+
+  private var vocabularyRowsSection: some View {
+    Section("Vocabulary") {
+      if dedupedVocabulary.isEmpty {
+        ContentUnavailableView {
+          Label("No vocabulary yet", systemImage: "text.book.closed")
+        } description: {
+          Text("Add names, products, and jargon you use — AppleWispr will learn to spell them right.")
+        }
+      } else {
+        ForEach(dedupedVocabulary, id: \.self) { word in
+          HStack(spacing: 12) {
+            Label(word, systemImage: "textformat")
+              .labelStyle(.titleOnly)
+              .lineLimit(1)
+              .truncationMode(.tail)
+            Spacer()
+            Button {
+              removeVocabulary(word)
+            } label: {
+              Image(systemName: "trash")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .background(Color.primary.opacity(0.06), in: Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove \(word)")
+            .help("Remove \(word)")
           }
         }
-
-        HStack(spacing: 8) {
-          TextField("Add a word — e.g. GraphQL", text: $newVocabularyWord)
-            .textFieldStyle(.roundedBorder)
-            .font(.system(size: 13))
-            .focused($vocabularyFieldFocused)
-            .onSubmit { addVocabulary() }
-            .accessibilityLabel("New vocabulary word")
-          Button {
-            addVocabulary()
-          } label: {
-            Text("Add")
-          }
-          .buttonStyle(SettingsButtonStyle())
-          .disabled(addVocabularyDisabled)
-        }
-        .padding(.top, 12)
-
-        HStack(spacing: 6) {
-          Text(vocabularyCountLabel)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.white.opacity(contrast == .increased ? 0.6 : 0.38))
-          if settings.dictionary.vocabulary.count > UserDictionary.vocabularyBiasCap {
-            Text("· first \(UserDictionary.vocabularyBiasCap) bias recognition")
-              .font(.system(size: 11))
-              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
-          }
-        }
-        .padding(.top, 8)
-
-        Text("Fewer words work better — add only the ones AppleWispr gets wrong. Vocabulary biases live dictation; all words are kept for future use.")
-          .font(.system(size: 11))
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.62 : 0.42))
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.top, 4)
       }
     }
   }
 
-  private var replacementsCard: some View {
-    SettingsCard(title: "Replacements") {
-      VStack(alignment: .leading, spacing: 0) {
-        if settings.dictionary.replacements.isEmpty {
-          HStack(spacing: 10) {
-            Image(systemName: "arrow.left.arrow.right")
-              .font(.system(size: 13))
-              .foregroundStyle(.white.opacity(contrast == .increased ? 0.5 : 0.32))
-            Text("No replacements yet. Fix a word AppleWispr always gets wrong — e.g. heard “Draught” → written “Draft”.")
-              .font(.system(size: 12))
-              .foregroundStyle(.white.opacity(contrast == .increased ? 0.72 : 0.48))
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          .padding(.vertical, 12)
-          .padding(.horizontal, 2)
-        } else {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(settings.dictionary.replacements) { replacement in
-              HStack(spacing: 12) {
-                Text("\(replacement.heard)")
-                  .font(.system(size: 13))
-                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.82 : 0.62))
-                  .lineLimit(1)
-                Image(systemName: "arrow.right")
-                  .font(.system(size: 9, weight: .medium))
-                  .foregroundStyle(.white.opacity(0.28))
-                Text(replacement.written)
-                  .font(.system(size: 13, weight: .medium))
-                  .foregroundStyle(.white.opacity(contrast == .increased ? 0.92 : 0.82))
-                  .lineLimit(1)
-                Spacer()
-                Button {
-                  removeReplacement(id: replacement.id)
-                } label: {
-                  Image(systemName: "trash")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(contrast == .increased ? 0.55 : 0.32))
-                    .frame(width: 22, height: 22)
-                    .background(Color.white.opacity(0.06), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Remove replacement \(replacement.heard)")
-                .help("Remove replacement")
-              }
-              .padding(.vertical, 8)
-              .overlay(alignment: .bottom) {
-                Rectangle()
-                  .fill(.white.opacity(contrast == .increased ? 0.12 : 0.06))
-                  .frame(height: 0.5)
-              }
+  private var vocabularyInputSection: some View {
+    Section {
+      HStack(spacing: 8) {
+        TextField("Add a word — e.g. GraphQL", text: $newVocabularyWord)
+          .textFieldStyle(.roundedBorder)
+          .focused($vocabularyFieldFocused)
+          .onSubmit { addVocabulary() }
+          .accessibilityLabel("New vocabulary word")
+        Button {
+          addVocabulary()
+        } label: {
+          Text("Add")
+        }
+        .buttonStyle(SettingsButtonStyle())
+        .disabled(addVocabularyDisabled)
+      }
+
+      HStack(spacing: 6) {
+        Text(vocabularyCountLabel)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        if settings.dictionary.vocabulary.count > UserDictionary.vocabularyBiasCap {
+          Text("· first \(UserDictionary.vocabularyBiasCap) bias recognition")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+
+      Text("Fewer words work better — add only the ones AppleWispr gets wrong. Vocabulary biases live dictation; all words are kept for future use.")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  // MARK: - Replacements
+
+  private var replacementsRowsSection: some View {
+    Section("Replacements") {
+      if settings.dictionary.replacements.isEmpty {
+        ContentUnavailableView {
+          Label("No replacements yet", systemImage: "arrow.left.arrow.right")
+        } description: {
+          Text("Fix a word AppleWispr always gets wrong — e.g. heard “Draught” → written “Draft”.")
+        }
+      } else {
+        ForEach(settings.dictionary.replacements) { replacement in
+          HStack(spacing: 8) {
+            Text(replacement.heard)
+              .lineLimit(1)
+              .foregroundStyle(.secondary)
+            Image(systemName: "arrow.right")
+              .font(.system(size: 9, weight: .medium))
+              .foregroundStyle(.tertiary)
+            Text(replacement.written)
+              .lineLimit(1)
+              .fontWeight(.medium)
+            Spacer()
+            Button {
+              removeReplacement(id: replacement.id)
+            } label: {
+              Image(systemName: "trash")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .background(Color.primary.opacity(0.06), in: Circle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove replacement \(replacement.heard)")
+            .help("Remove replacement")
           }
         }
-
-        HStack(spacing: 8) {
-          TextField("Heard — what AppleWispr writes", text: $newHeard)
-            .textFieldStyle(.roundedBorder)
-            .font(.system(size: 13))
-            .focused($heardFieldFocused)
-            .accessibilityLabel("Heard text")
-          TextField("Written — what you want", text: $newWritten)
-            .textFieldStyle(.roundedBorder)
-            .font(.system(size: 13))
-            .onSubmit { addReplacement() }
-            .accessibilityLabel("Written text")
-          Button {
-            addReplacement()
-          } label: {
-            Text("Add")
-          }
-          .buttonStyle(SettingsButtonStyle())
-          .disabled(addReplacementDisabled)
-        }
-        .padding(.top, 12)
-
-        Text("\(settings.dictionary.replacements.count) replacements")
-          .font(.system(size: 11, weight: .medium))
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.6 : 0.38))
-          .padding(.top, 8)
-
-        SettingsRow(
-          title: "Whole words only",
-          description: "Only replace when the heard form stands alone — so “you” won’t change “your”"
-        ) {
-          Toggle("Whole words only", isOn: $settings.dictionary.replacementsWholeWords)
-            .labelsHidden()
-            .toggleStyle(.switch)
-        }
-        .padding(.top, 8)
-
-        Text("Replacements run everywhere — live dictation and file transcripts — before the Text Style rewrite.")
-          .font(.system(size: 11))
-          .foregroundStyle(.white.opacity(contrast == .increased ? 0.62 : 0.42))
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.top, 4)
       }
     }
   }
+
+  private var replacementsInputSection: some View {
+    Section {
+      HStack(spacing: 8) {
+        TextField("Heard — what AppleWispr writes", text: $newHeard)
+          .textFieldStyle(.roundedBorder)
+          .focused($heardFieldFocused)
+          .accessibilityLabel("Heard text")
+        TextField("Written — what you want", text: $newWritten)
+          .textFieldStyle(.roundedBorder)
+          .onSubmit { addReplacement() }
+          .accessibilityLabel("Written text")
+        Button {
+          addReplacement()
+        } label: {
+          Text("Add")
+        }
+        .buttonStyle(SettingsButtonStyle())
+        .disabled(addReplacementDisabled)
+      }
+
+      Text("\(settings.dictionary.replacements.count) replacements")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    } footer: {
+      Text("Replacements run everywhere — live dictation and file transcripts — before the Text Style rewrite.")
+        .font(.caption)
+    }
+  }
+
+  private var replacementsOptionsSection: some View {
+    Section {
+      Toggle(isOn: $settings.dictionary.replacementsWholeWords) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Whole words only")
+          Text("Only replace when the heard form stands alone — so “you” won’t change “your”")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+      .toggleStyle(.switch)
+    }
+  }
+
+  // MARK: - Helpers (keep cap logic exactly as before)
 
   private var vocabularyCountLabel: String {
     let count = settings.dictionary.vocabulary.count
