@@ -63,7 +63,17 @@ final class DirectDictationController {
   func start() {
     applyKeyBindings()
     observeModelDownloads()
+    // The unit tests host inside the app binary (TEST_HOST); the permission
+    // chain would stack microphone, speech, and accessibility dialogs on
+    // every test run, and the key tap is never used there.
+    guard !Self.isRunningUnderTests else { return }
     requestPermissionsAndPrepare()
+  }
+
+  /// True while the app process is hosting a test bundle. The pure seams the
+  /// tests exercise never need a microphone, the recognizer, or the key tap.
+  static var isRunningUnderTests: Bool {
+    ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
   }
 
   /// Routes model downloads to both places they matter: the Language section,
