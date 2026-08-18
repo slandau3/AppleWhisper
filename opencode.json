@@ -1,5 +1,12 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "xcodebuildmcp": {
+      "type": "local",
+      "command": ["npx", "-y", "xcodebuildmcp@latest", "mcp"],
+      "enabled": true
+    }
+  },
   "permission": {
     "skill": {
       "*": "ask",
@@ -14,6 +21,7 @@
       "xcodebuild -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug build*": "allow",
       "xcodebuild build -project AppleWispr.xcodeproj -scheme AppleWispr -configuration Debug -destination*": "allow",
       "xcodebuild test -project AppleWispr.xcodeproj -scheme AppleWispr -destination*": "allow",
+      "xcodebuildmcp*": "allow",
       "killall *": "deny",
       "pkill *": "deny",
       "codesign *": "deny",
