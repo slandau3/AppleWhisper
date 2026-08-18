@@ -79,9 +79,21 @@ actor SpeechRecognitionService {
     let progress: Progress
   }
 
+  private enum Transcriber: @unchecked Sendable {
+    case speech(SpeechTranscriber)
+    case dictation(DictationTranscriber)
+
+    var module: any SpeechModule {
+      switch self {
+      case .speech(let t): return t
+      case .dictation(let t): return t
+      }
+    }
+  }
+
   private struct PreparedSession: @unchecked Sendable {
     let locale: Locale
-    let transcriber: DictationTranscriber
+    let transcriber: Transcriber
     let analyzer: SpeechAnalyzer
     let audioFormat: AVAudioFormat
   }
@@ -141,21 +153,28 @@ actor SpeechRecognitionService {
   }
 
   func prewarm(locale: Locale) async throws {
-    try await ensureWarm(locale: locale)
+    try await ensureWarm(locale: locale, useDictationTranscriber: false)
   }
 
   /// Leaves a warm session for this locale in `preparedSessions`, building
   /// one only if no build is already under way. Exactly one path owns the
   /// cache, so two awaiters of the same build can never end up with the same
   /// analyzer, one using it while the other caches it as idle.
-  private func ensureWarm(locale: Locale) async throws {
-    if preparedSessions[locale] != nil { return }
+  private func ensureWarm(locale: Locale, useDictationTranscriber: Bool) async throws {
+    if let cached = preparedSessions[locale] {
+      let isDictation: Bool
+      switch cached.transcriber {
+      case .speech: isDictation = false
+      case .dictation: isDictation = true
+      }
+      if isDictation == useDictationTranscriber { return }
+    }
 
     let task: Task<PreparedSession, any Error>
     if let existing = buildTasks[locale] {
       task = existing
     } else {
-      task = Task { try await makePreparedSession(locale: locale) }
+      task = Task { try await makePreparedSession(locale: locale, useDictationTranscriber: useDictationTranscriber) }
       buildTasks[locale] = task
     }
 
@@ -202,6 +221,7 @@ actor SpeechRecognitionService {
   func start(
     locale: Locale,
     dictionaryVocabulary: [String] = [],
+    useDictationTranscriber: Bool = false,
     updateHandler: @escaping @Sendable (Update) -> Void,
     failureHandler: @escaping @Sendable (String) -> Void,
     levelHandler: (@Sendable (Float) -> Void)? = nil
@@ -210,8 +230,8 @@ actor SpeechRecognitionService {
       throw RecognitionError.sessionAlreadyActive
     }
 
-    let prepared = try await takePreparedSession(locale: locale)
-    if !dictionaryVocabulary.isEmpty {
+    let prepared = try await takePreparedSession(locale: locale, useDictationTranscriber: useDictationTranscriber)
+    if useDictationTranscriber, !dictionaryVocabulary.isEmpty {
       let context = AnalysisContext()
       // Only first 100 bias the recognizer — rest are stored for the
       // text pass. Keeps the UX uncapped while respecting Apple’s limit.
@@ -226,12 +246,18 @@ actor SpeechRecognitionService {
 
     let resultTask = Task { () throws -> String in
       var accumulator = ResultAccumulator()
-
-      for try await result in prepared.transcriber.results {
-        let text = String(result.text.characters)
-        updateHandler(accumulator.receive(text, isFinal: result.isFinal))
+      switch prepared.transcriber {
+      case .speech(let transcriber):
+        for try await result in transcriber.results {
+          let text = String(result.text.characters)
+          updateHandler(accumulator.receive(text, isFinal: result.isFinal))
+        }
+      case .dictation(let transcriber):
+        for try await result in transcriber.results {
+          let text = String(result.text.characters)
+          updateHandler(accumulator.receive(text, isFinal: result.isFinal))
+        }
       }
-
       return accumulator.completedText
     }
 
@@ -315,36 +341,63 @@ actor SpeechRecognitionService {
 
   /// Hands the session its analyzer. Cold or mid-download, it waits for the
   /// build already in flight rather than starting a rival one.
-  private func takePreparedSession(locale: Locale) async throws -> PreparedSession {
-    try await ensureWarm(locale: locale)
+  private func takePreparedSession(locale: Locale, useDictationTranscriber: Bool) async throws -> PreparedSession {
+    try await ensureWarm(locale: locale, useDictationTranscriber: useDictationTranscriber)
 
     guard let prepared = preparedSessions[locale] else {
+      throw RecognitionError.unavailable
+    }
+    // If the cached transcriber type doesn't match the requested flag, discard
+    // and treat as unavailable so a new one of the correct type is built.
+    let isDictation: Bool
+    switch prepared.transcriber {
+    case .speech: isDictation = false
+    case .dictation: isDictation = true
+    }
+    guard isDictation == useDictationTranscriber else {
+      preparedSessions[locale] = nil
       throw RecognitionError.unavailable
     }
     preparedSessions[locale] = nil
     return prepared
   }
 
-  private func makePreparedSession(locale requestedLocale: Locale) async throws -> PreparedSession {
+  private func makePreparedSession(locale requestedLocale: Locale, useDictationTranscriber: Bool) async throws -> PreparedSession {
     guard SpeechTranscriber.isAvailable else {
       throw RecognitionError.unavailable
     }
 
-    guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: requestedLocale) else {
-      throw RecognitionError.unsupportedLocale
+    let locale: Locale
+    if useDictationTranscriber {
+      guard let resolved = await DictationTranscriber.supportedLocale(equivalentTo: requestedLocale) else {
+        throw RecognitionError.unsupportedLocale
+      }
+      locale = resolved
+    } else {
+      guard let resolved = await SpeechTranscriber.supportedLocale(equivalentTo: requestedLocale) else {
+        throw RecognitionError.unsupportedLocale
+      }
+      locale = resolved
     }
 
     try await reserve(locale: locale)
 
-    let transcriber = DictationTranscriber(
-      locale: locale,
-      preset: .progressiveLongDictation
-    )
+    let transcriber: Transcriber
+    if useDictationTranscriber {
+      transcriber = .dictation(DictationTranscriber(locale: locale, preset: .progressiveLongDictation))
+    } else {
+      transcriber = .speech(SpeechTranscriber(
+        locale: locale,
+        transcriptionOptions: [],
+        reportingOptions: [.volatileResults, .fastResults],
+        attributeOptions: []
+      ))
+    }
 
     // Only a missing model produces a request, so this is the one branch that
     // can take real time. Everything else here is fast.
     if let installationRequest = try await AssetInventory.assetInstallationRequest(
-      supporting: [transcriber]
+      supporting: [transcriber.module]
     ) {
       let reporter = reportProgress(of: installationRequest.progress, for: locale)
       defer {
@@ -354,7 +407,7 @@ actor SpeechRecognitionService {
       try await installationRequest.downloadAndInstall()
     }
 
-    let modules: [any SpeechModule] = [transcriber]
+    let modules: [any SpeechModule] = [transcriber.module]
     guard let audioFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
       compatibleWith: modules
     ) else {

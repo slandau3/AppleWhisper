@@ -29,6 +29,7 @@ struct DictionarySettingsView: View {
 
   var body: some View {
     Form {
+      transcriberSection
       vocabularyRowsSection
       vocabularyInputSection
       replacementsRowsSection
@@ -46,6 +47,25 @@ struct DictionarySettingsView: View {
       DispatchQueue.main.async {
         vocabularyFieldFocused = true
       }
+    }
+  }
+
+  private var transcriberSection: some View {
+    Section {
+      Toggle(isOn: $settings.useDictationTranscriber) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Bias live dictation with vocabulary")
+          Text("Uses DictationTranscriber so your words bias recognition. Off uses SpeechTranscriber.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+      .toggleStyle(.switch)
+    } header: {
+      Text("Recognition")
+    } footer: {
+      Text("SpeechTranscriber is the default — same accuracy as before. Turn on to let vocabulary bias live dictation.")
+        .font(.caption)
     }
   }
 

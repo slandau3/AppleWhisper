@@ -390,6 +390,7 @@ final class DirectDictationController {
       return
     }
     let vocabulary = currentSessionSettings?.dictionaryVocabulary ?? []
+    let useDictationTranscriber = currentSessionSettings?.useDictationTranscriber ?? false
 
     sessionStartTask = Task { [weak self] in
       guard let self else { return }
@@ -397,6 +398,7 @@ final class DirectDictationController {
         try await speechService.start(
           locale: locale,
           dictionaryVocabulary: vocabulary,
+          useDictationTranscriber: useDictationTranscriber,
           updateHandler: { [weak self] update in
             Task { @MainActor [weak self] in
               self?.receive(update)
