@@ -17,6 +17,8 @@ import SwiftUI
 /// ramp must keep rendering after `showsVoiceVisual` flips false or the
 /// drain-out never plays; the shader is disabled once the ramp reaches zero.
 struct HUDEdgeGlowView: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   /// Room the blurred strokes get beyond the shape's border.
   nonisolated static let spill: CGFloat = 28
   /// The glow must be present from effectively the first reveal frame. This
@@ -48,12 +50,13 @@ struct HUDEdgeGlowView: View {
   /// directly under the housing.
   @State private var sweepStart = Date()
 
-  /// Mirrors `content.showsVoiceVisual` for the ramp's keyframe trigger.
-  /// The trigger must *change* for the keyframes to play; a view mounted
-  /// while listening is already true (the Settings preview switching back
-  /// to Edge Glow) would otherwise stay at progress 0 forever. The mirror
-  /// starts false and flips on mount, so mounting mid-session blooms too.
-  @State private var ramped = false
+  /// Driven by a task while draining: the TimelineView is paused once
+  /// listening stops, so the drain cannot rely on timeline ticks. Entry needs
+  /// no state at all — it is computed from `content.sessionStartedAt` on every
+  /// tick, so the beam's intensity is correct from the very first rendered
+  /// frame with no animation primitive to schedule.
+  @State private var drainProgress: Double?
+  @State private var drainTask: Task<Void, Never>?
 
   var body: some View {
     GeometryReader { proxy in
@@ -79,6 +82,10 @@ struct HUDEdgeGlowView: View {
           topFilletRadius: topFilletRadius,
           inset: spill
         )
+        let progress = drainProgress ?? Self.entryProgress(
+          startedAt: content.sessionStartedAt,
+          at: context.date
+        )
         HUDGlowSilhouetteShape(
           cornerRadius: metrics.bottomCornerRadius,
           topFilletRadius: topFilletRadius,
@@ -91,30 +98,15 @@ struct HUDEdgeGlowView: View {
           lineWidth: lineWidth,
           blurRadius: blurRadius
         )
-        .keyframeAnimator(
-          initialValue: 0.0,
-          trigger: ramped
-        ) { view, progress in
-          view.colorEffect(
-            ShaderLibrary.edgeGlow(
-              .float2(origin),
-              .float2(size),
-              .float(amplitude),
-              .float(progress)
-            ),
-            isEnabled: progress > 0 || listening
-          )
-        } keyframes: { _ in
-          // No MoveKeyframe: the track starts from the current
-          // value, so a session ending mid-bloom reverses smoothly.
-          if ramped {
-            // Entry must be synchronous with the black HUD reveal, not a
-            // second animation layered behind it.
-            LinearKeyframe(1.0, duration: Self.entryDuration)
-          } else {
-            LinearKeyframe(0.0, duration: Self.drainDuration)
-          }
-        }
+        .colorEffect(
+          ShaderLibrary.edgeGlow(
+            .float2(origin),
+            .float2(size),
+            .float(amplitude),
+            .float(progress)
+          ),
+          isEnabled: listening || progress > 0
+        )
       }
     }
     .padding(.horizontal, -spill)
@@ -125,7 +117,41 @@ struct HUDEdgeGlowView: View {
       sweepStart = .now
     }
     .onChange(of: content.showsVoiceVisual, initial: true) { _, listening in
-      ramped = listening
+      if listening {
+        drainTask?.cancel()
+        drainTask = nil
+        drainProgress = nil
+      } else {
+        startDrain()
+      }
+    }
+  }
+
+  /// Entry progress from the controller's timestamp. A nil timestamp means
+  /// the visual was mounted without a session (Settings previews): show it
+  /// fully rather than guessing when it began.
+  nonisolated private static func entryProgress(startedAt: Date?, at now: Date) -> Double {
+    guard let startedAt else { return 1 }
+    return min(now.timeIntervalSince(startedAt) / entryDuration, 1)
+  }
+
+  /// Steps the drain down over its duration. Runs as plain timed state
+  /// updates because the paused TimelineView will not tick during this phase.
+  private func startDrain() {
+    drainTask?.cancel()
+    if reduceMotion {
+      drainProgress = 0
+      return
+    }
+    let startedAt = Date.now
+    drainTask = Task {
+      while !Task.isCancelled {
+        let fraction = Date.now.timeIntervalSince(startedAt) / Self.drainDuration
+        let stepped = max(1 - fraction, 0)
+        drainProgress = stepped
+        if stepped <= 0 { break }
+        try? await Task.sleep(for: .milliseconds(16))
+      }
     }
   }
 

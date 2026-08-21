@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// What the HUD currently says — the one mutable model shared between the
@@ -32,4 +33,11 @@ final class DictationHUDContent {
   /// on the change rather than on the listening state, so they never
   /// re-fire mid-session.
   var sessionEpoch = 0
+  /// Set by the controller in the same runloop turn it starts the voice
+  /// visual. Effects compute their entry ramps from this timestamp per frame
+  /// instead of waiting for an animation primitive to schedule — the delay
+  /// between "session started" and "animation scheduled" was the visible lag.
+  var sessionStartedAt: Date?
+  /// Set when listening stops, for the drain ramp. Nil while listening.
+  var sessionEndedAt: Date?
 }

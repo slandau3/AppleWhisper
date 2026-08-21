@@ -111,6 +111,42 @@ struct UsageMetricsTests {
     #expect(summary.longestStreak == 1)
   }
 
+  /// Regression for the "I dictated yesterday and today but the heatmap is
+  /// empty" report: a document with a gap (used another app) followed by a
+  /// today entry must still light both recorded days.
+  @Test func heatmapShowsRecordedDaysAcrossAGap() throws {
+    let calendar = testCalendar()
+    let aug18 = UsageDay(date: try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 8, day: 18
+    ))), calendar: calendar)
+    let today = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 8, day: 21
+    )))
+    let document = UsageDocument(days: [
+      DailyUsage(day: aug18, wordCount: 2910, speakingDuration: 907, sessionCount: 150),
+      DailyUsage(
+        day: UsageDay(date: today, calendar: calendar),
+        wordCount: 1605,
+        speakingDuration: 505,
+        sessionCount: 78
+      ),
+    ])
+
+    let heatmap = UsageMetrics.heatmap(
+      for: document,
+      referenceDate: today,
+      calendar: calendar,
+      weekCount: 16
+    )
+
+    #expect(heatmap.contains { $0.day == aug18 && $0.wordCount == 2910 })
+    #expect(heatmap.contains {
+      $0.day == UsageDay(date: today, calendar: calendar) && $0.wordCount == 1605 && !$0.isFuture
+    })
+    // The gap days stay inactive, not missing.
+    #expect(heatmap.filter { $0.wordCount == 0 && !$0.isFuture }.count >= 2)
+  }
+
   @Test func heatmapContainsSixteenCalendarWeeks() throws {
     let calendar = testCalendar()
     let today = try #require(calendar.date(from: DateComponents(

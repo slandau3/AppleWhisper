@@ -62,8 +62,13 @@ private struct ParticleCloudSurface: NSViewRepresentable {
     view.layer?.isOpaque = false
     view.preferredFramesPerSecond = 60
     view.enableSetNeedsDisplay = false
+    ParticleSessionBridge.shared.register(view: view, renderer: context.coordinator)
     push(to: view, coordinator: context.coordinator)
     return view
+  }
+
+  static func dismantleNSView(_ view: MTKView, coordinator: ParticleRenderer) {
+    ParticleSessionBridge.shared.unregister(view: view)
   }
 
   func updateNSView(_ view: MTKView, context: Context) {

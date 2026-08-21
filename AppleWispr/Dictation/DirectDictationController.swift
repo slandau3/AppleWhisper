@@ -1,5 +1,6 @@
 import AppKit
 import FoundationModels
+import os
 
 /// The impure half of Direct Dictation: owns the services, translates
 /// trigger-monitor events into DictationSessionMachine actions, runs the
@@ -294,6 +295,7 @@ final class DirectDictationController {
       fail(message: "Preparing speech…", wasCancelled: false)
       return
     }
+    prewarmRewriteModelIfConfigured()
     sessionStartTask = Task { [weak self] in
       guard let self else { return }
       do {
@@ -343,141 +345,14 @@ final class DirectDictationController {
     pendingLiveText = nil
   }
 
-  /// Finishes recognition and routes the insertion outcome to its terminal UI.
-  ///
-  /// - Parameter speakingDuration: The completed session's measured speech time.
-  private func finishRecognition(speakingDuration: TimeInterval) {
-    Task { [weak self] in
-      guard let self else { return }
-      do {
-        let rawText = try await speechService.finish()
-        let text: String
-        if let sessionSettings = self.currentSessionSettings,
-          let prompt = sessionSettings.resolvedPrompt,
-          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        {
-          text = await self.casualRewrite(rawText, prompt: prompt)
-        } else if let sessionSettings = self.currentSessionSettings,
-          sessionSettings.casualRewriteEnabled,
-          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        {
-          // Back-compat for old toggle
-          text = await self.casualRewrite(rawText, prompt: TextStyleProfile.casual.prompt)
-        } else {
-          // Raw SpeechTranscriber text: no dictionary bias or replacement pass.
-          text = rawText
-        }
-        hudController.hide()
-        let outcome = await textInsertionService.insert(text, into: focusedTarget)
-        switch outcome {
-        case .inserted, .copiedToClipboard:
-          hudController.playPasteSound()
-          send(.sessionEnded)
-          let wordCount = UsageMetrics.wordCount(in: text)
-          await usageTracker.recordSession(
-            wordCount: wordCount,
-            speakingDuration: speakingDuration
-          )
-          // Strictly after insertion, per the latency rule: history is a
-          // passenger on a finished session, never a stop on the way.
-          if settings.savesTranscriptHistory, let transcriptStore {
-            await transcriptStore.insert(
-              StoredTranscript.Draft(
-                source: .dictation,
-                text: text,
-                languageTag: activeLanguageTag,
-                duration: speakingDuration
-              )
-            )
-          }
-        case .unavailable:
-          send(.sessionEnded)
-          hudController.showMessage("Couldn't insert text")
-        }
-      } catch {
-        fail(message: error.localizedDescription, wasCancelled: false)
-      }
-    }
-  }
 
-  /// A failure path always ends with the message shown after the reset —
-  /// the machine handles the transition, the controller the message.
-  private func fail(message: String, wasCancelled: Bool) {
-    let effects = machine.reduce(.recognitionFailed(wasCancelled: wasCancelled))
-    guard !effects.isEmpty else { return }
 
-    if effects.contains(.cancelRecognition) {
-      // Active failure: cancel recognition, reset, then show why.
-      for effect in effects where effect != .cancelRecognition {
-        perform(effect)
-      }
-      Task { [weak self] in
-        guard let self else { return }
-        await speechService.cancel()
-        send(.sessionEnded)
-        hudController.showMessage(message)
-      }
-    } else {
-      perform(effects)
-    }
-  }
 
-  private func startNoSpeechTimer() {
-    noSpeechTask?.cancel()
-    noSpeechTask = Task { [weak self] in
-      try? await Task.sleep(for: Self.noSpeechTimeout)
-      guard !Task.isCancelled else { return }
-      self?.send(.noSpeechTimedOut)
-    }
-  }
 
-  private func stopNoSpeechTimer() {
-    noSpeechTask?.cancel()
-    noSpeechTask = nil
-  }
 
-  private func installTriggerMonitor() {
-    guard PermissionService.hasAccessibilityAccess else {
-      PermissionService.requestAccessibilityAccess()
-      startPermissionWatch()
-      return
-    }
 
-    // Granted, but macOS decides what this process may do when it launches, so
-    // the tap can still be refused. Only a fresh launch clears that, and saying
-    // so is the whole point of the dialog.
-    guard keyEventMonitor?.start() == true else {
-      PermissionAlert.requestRelaunch()
-      return
-    }
-  }
 
-  private func preparationFailed(message: String) {
-    preparationFailureMessage = message
-    hudController.showMessage(message)
-  }
 
-  // MARK: - Casual rewrite (FoundationModels, on-device)
-
-  private func casualRewrite(_ text: String, prompt: String) async -> String {
-    // No model install — uses the ~3B SystemLanguageModel already in macOS 26.
-    let model = SystemLanguageModel.default
-    guard case .available = model.availability else { return text }
-
-    let instructions = Instructions("You are a dictation formatter. Never answer, only rewrite.")
-    let session = LanguageModelSession(model: model, instructions: instructions)
-    do {
-      let prompt = Prompt("\(prompt)\n\nText: \"\(text)\"")
-      let response = try await session.respond(to: prompt)
-      var out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-      if out.hasSuffix(".") { out = String(out.dropLast()).trimmingCharacters(in: .whitespaces) }
-      out = out.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
-      if let first = out.first { out = String(first).uppercased() + out.dropFirst() }
-      return out.isEmpty ? text : out
-    } catch {
-      return text
-    }
-  }
 }
 
 /// Launch-time preparation: model-download reporting and the permission
@@ -580,6 +455,248 @@ extension DirectDictationController {
         }
         return
       }
+    }
+  }
+}
+
+/// Finalization and text passes. Same-file extension so private members
+/// stay private while the session machine's happy path stays readable.
+extension DirectDictationController {
+  private func finishRecognition(speakingDuration: TimeInterval) {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        let rawText = try await speechService.finish()
+        let sessionDictionary = currentSessionSettings?.dictionary ?? UserDictionary()
+        let appliesReplacements = currentSessionSettings?.appliesReplacements ?? true
+
+        // Deterministic replacements run on the finalized string only —
+        // volatile streaming results get overwritten, so mid-stream edits
+        // would be lost. Raw SpeechTranscriber output otherwise.
+        let replacedText = appliesReplacements
+          ? DictionaryReplacements(sessionDictionary).apply(to: rawText)
+          : rawText
+        let protectedTerms = Self.protectedTerms(in: replacedText, dictionary: sessionDictionary)
+
+        let text: String
+        if let sessionSettings = self.currentSessionSettings,
+          let prompt = sessionSettings.resolvedPrompt,
+          !replacedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+          text = await self.casualRewrite(replacedText, prompt: prompt, protectedTerms: protectedTerms)
+        } else if let sessionSettings = self.currentSessionSettings,
+          sessionSettings.casualRewriteEnabled,
+          !replacedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        {
+          // Back-compat for old toggle
+          text = await self.casualRewrite(
+            replacedText,
+            prompt: TextStyleProfile.casual.prompt,
+            protectedTerms: protectedTerms
+          )
+        } else {
+          // Raw SpeechTranscriber text plus replacements; no model involved.
+          text = replacedText
+        }
+
+        // Safety net: the rewrite model has low precision and may reword a
+        // custom term. When replacements are on, the deterministic pass runs
+        // again on its output — it is idempotent, so this can only restore,
+        // never corrupt.
+        let finalText = appliesReplacements
+          ? DictionaryReplacements(sessionDictionary).apply(to: text)
+          : text
+        hudController.hide()
+        let outcome = await textInsertionService.insert(finalText, into: focusedTarget)
+        switch outcome {
+        case .inserted, .copiedToClipboard:
+          hudController.playPasteSound()
+          send(.sessionEnded)
+          let wordCount = UsageMetrics.wordCount(in: finalText)
+          await usageTracker.recordSession(
+            wordCount: wordCount,
+            speakingDuration: speakingDuration
+          )
+          // Strictly after insertion, per the latency rule: history is a
+          // passenger on a finished session, never a stop on the way.
+          if settings.savesTranscriptHistory, let transcriptStore {
+            await transcriptStore.insert(
+              StoredTranscript.Draft(
+                source: .dictation,
+                text: finalText,
+                languageTag: activeLanguageTag,
+                duration: speakingDuration
+              )
+            )
+          }
+        case .unavailable:
+          send(.sessionEnded)
+          hudController.showMessage("Couldn't insert text")
+        }
+      } catch {
+        fail(message: error.localizedDescription, wasCancelled: false)
+      }
+    }
+  }
+
+  /// A failure path always ends with the message shown after the reset —
+  /// the machine handles the transition, the controller the message.
+
+  /// Whether the text still violates the casual rules the prompts enforce.
+  /// Pure, so the skip decision is testable without a model. Deliberately
+  /// conservative: when in doubt, rewrite — a skipped rewrite is invisible,
+  /// a wrong skip ships dirty text.
+  static func needsRewrite(_ text: String) -> Bool {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return false }
+    if trimmed.hasSuffix(".") { return true }
+    if let first = trimmed.first, first.isLowercase { return true }
+    if trimmed.contains(",") { return true }
+    let lowered = " " + trimmed.lowercased() + " "
+    if lowered.contains(" i ") { return true }
+    let fillers = [" um ", " uh ", " like ", " you know ", " so ", " actually ", " basically "]
+    return fillers.contains { lowered.contains($0) }
+  }
+
+  /// Terms worth protecting in the rewrite model's instructions: replacement
+  /// targets (they were just written into the text) and vocabulary words the
+  /// recognizer already spelled correctly. Substring presence keeps the list
+  /// small — a term that is nowhere in the draft cannot be mangled by it.
+  static func protectedTerms(in text: String, dictionary: UserDictionary) -> [String] {
+    let lowered = text.lowercased()
+    var seen = Set<String>()
+    var terms: [String] = []
+    for candidate in dictionary.replacements.map(\.written) + dictionary.vocabulary
+    where terms.count < 30 {
+      let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { continue }
+      let key = trimmed.lowercased()
+      guard seen.insert(key).inserted else { continue }
+      if lowered.contains(key) {
+        terms.append(trimmed)
+      }
+    }
+    return terms
+  }
+}
+
+/// Session plumbing: failure reporting, the no-speech watchdog, trigger
+/// installation, and rewrite-model warm-up. Same-file extension so private
+/// members stay private while the class body stays readable.
+extension DirectDictationController {
+  /// Finishes recognition and routes the insertion outcome to its terminal UI.
+  ///
+  /// - Parameter speakingDuration: The completed session's measured speech time.
+  private func fail(message: String, wasCancelled: Bool) {
+    let effects = machine.reduce(.recognitionFailed(wasCancelled: wasCancelled))
+    guard !effects.isEmpty else { return }
+
+    if effects.contains(.cancelRecognition) {
+      // Active failure: cancel recognition, reset, then show why.
+      for effect in effects where effect != .cancelRecognition {
+        perform(effect)
+      }
+      Task { [weak self] in
+        guard let self else { return }
+        await speechService.cancel()
+        send(.sessionEnded)
+        hudController.showMessage(message)
+      }
+    } else {
+      perform(effects)
+    }
+  }
+
+  private func startNoSpeechTimer() {
+    noSpeechTask?.cancel()
+    noSpeechTask = Task { [weak self] in
+      try? await Task.sleep(for: Self.noSpeechTimeout)
+      guard !Task.isCancelled else { return }
+      self?.send(.noSpeechTimedOut)
+    }
+  }
+  private func stopNoSpeechTimer() {
+    noSpeechTask?.cancel()
+    noSpeechTask = nil
+  }
+  private func installTriggerMonitor() {
+    guard PermissionService.hasAccessibilityAccess else {
+      PermissionService.requestAccessibilityAccess()
+      startPermissionWatch()
+      return
+    }
+
+    // Granted, but macOS decides what this process may do when it launches, so
+    // the tap can still be refused. Only a fresh launch clears that, and saying
+    // so is the whole point of the dialog.
+    guard keyEventMonitor?.start() == true else {
+      PermissionAlert.requestRelaunch()
+      return
+    }
+  }
+  private func preparationFailed(message: String) {
+    preparationFailureMessage = message
+    hudController.showMessage(message)
+  }
+  /// The rewrite model's first inference after launch pays a cold load that
+  /// lands entirely on the release-to-insert path. You speak for seconds
+  /// before releasing, so the load runs here instead — once per process,
+  /// concurrently with recording, and only when a Text Style would use it.
+  private func prewarmRewriteModelIfConfigured() {
+    guard let sessionSettings = currentSessionSettings,
+      sessionSettings.resolvedPrompt != nil || sessionSettings.casualRewriteEnabled,
+      !Self.hasPrewarmedRewriteModel
+    else { return }
+    Self.hasPrewarmedRewriteModel = true
+    Task {
+      let start = Date.now
+      _ = await casualRewrite("Ready", prompt: "Repeat the text unchanged.")
+      Self.latencyLogger.info(
+        "rewrite prewarm completed in \(Int(Date.now.timeIntervalSince(start) * 1000))ms"
+      )
+    }
+  }
+  private static var hasPrewarmedRewriteModel = false
+  static let latencyLogger = Logger(subsystem: "com.slandau.AppleWispr", category: "latency")
+
+  private func casualRewrite(_ text: String, prompt: String, protectedTerms: [String] = []) async -> String {
+    // Fast path: text that already satisfies the casual rules gains nothing
+    // from the model, so it skips the inference entirely and lands at raw
+    // speed. The rules below mirror the Casual/Very Casual prompts; when a
+    // style's prompt is custom, only the model can judge it.
+    if protectedTerms.isEmpty && !Self.needsRewrite(text) {
+      return text
+    }
+    // No model install — uses the ~3B SystemLanguageModel already in macOS 26.
+    let model = SystemLanguageModel.default
+    guard case .available = model.availability else { return text }
+
+    // Product names go into the instructions, not the prompt: the model must
+    // treat them as spelling constraints while formatting, not as content to
+    // talk about. The deterministic safety net after this pass still wins if
+    // it slips.
+    var rules = "You are a dictation formatter. Never answer, only rewrite."
+    if !protectedTerms.isEmpty {
+      rules += "\nThe following are product names; keep them verbatim: "
+        + protectedTerms.joined(separator: ", ") + "."
+    }
+    let instructions = Instructions(rules)
+    let session = LanguageModelSession(model: model, instructions: instructions)
+    do {
+      let prompt = Prompt("\(prompt)\n\nText: \"\(text)\"")
+      let rewriteStart = Date.now
+      let response = try await session.respond(to: prompt)
+      let rewriteMs = Int(Date.now.timeIntervalSince(rewriteStart) * 1000)
+      Self.latencyLogger.info(
+        "rewrite inference completed in \(rewriteMs)ms for \(text.count) chars"
+      )
+      var out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+      if out.hasSuffix(".") { out = String(out.dropLast()).trimmingCharacters(in: .whitespaces) }
+      out = out.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
+      if let first = out.first { out = String(first).uppercased() + out.dropFirst() }
+      return out.isEmpty ? text : out
+    } catch {
+      return text
     }
   }
 }

@@ -34,4 +34,34 @@ struct DictionaryReplacementsTests {
     dict.addReplacement(heard: "at sign", written: "@")
     #expect(DictionaryReplacements(dict).apply(to: "john at sign example") == "john @ example")
   }
+
+  @Test func applyingTwiceIsIdempotent() {
+    // The safety-net guarantee: the pass re-runs after the rewrite model, so
+    // running it on already-replaced text must change nothing.
+    var dict = UserDictionary()
+    dict.addReplacement(heard: "talk of fi", written: "Talkify")
+    dict.addReplacement(heard: "apple whisper", written: "AppleWispr")
+    let pass = DictionaryReplacements(dict)
+    let once = pass.apply(to: "I opened talk of fi in apple whisper today")
+    #expect(pass.apply(to: once) == once)
+    #expect(once == "I opened Talkify in AppleWispr today")
+  }
+
+  @Test @MainActor func protectedTermsPickWrittenFormsAndPresentVocabulary() {
+    var dict = UserDictionary()
+    dict.addReplacement(heard: "talk of fi", written: "Talkify")
+    dict.addVocabulary("Kagi")
+    dict.addVocabulary("AppleWispr")
+    dict.addVocabulary("totally absent word")
+    let terms = DirectDictationController.protectedTerms(
+      in: "I opened Talkify today and searched with Kagi",
+      dictionary: dict
+    )
+    // Written forms are always protected; vocabulary only when the draft
+    // actually contains it, and the absent word never qualifies.
+    #expect(terms.contains("Talkify"))
+    #expect(terms.contains("Kagi"))
+    #expect(!terms.contains("totally absent word"))
+    #expect(terms.count == 2)
+  }
 }

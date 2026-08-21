@@ -135,6 +135,10 @@ final class DictationHUDController {
     stopWatchdog()
     content.isDismissing = true
     content.showsVoiceVisual = false
+    content.sessionEndedAt = .now
+    // Synchronous drain start: the particles must not wait on a SwiftUI
+    // transaction to learn that the session ended.
+    ParticleSessionBridge.shared.sessionDidEnd()
     stage.retract()
   }
 
@@ -144,10 +148,17 @@ final class DictationHUDController {
     content.isDismissing = false
     content.sessionEpoch += 1
     content.showsVoiceVisual = true
+    content.sessionStartedAt = .now
+    content.sessionEndedAt = nil
     content.audioLevel = 0
     content.levelHistory = [Float](repeating: 0, count: HUDWaveformView.barCount)
     content.isAudioAlive = true
     lastLevelAt = ContinuousClock.now
+    // Synchronous session start: unpauses the particle render loop and draws
+    // a first frame in this runloop turn, so the motes ride the reveal from
+    // its first frames instead of arriving after a SwiftUI transaction and a
+    // cold drawable acquisition.
+    ParticleSessionBridge.shared.sessionDidStart(epoch: content.sessionEpoch)
 
     micWatchdogTask?.cancel()
     micWatchdogTask = Task { [weak self] in

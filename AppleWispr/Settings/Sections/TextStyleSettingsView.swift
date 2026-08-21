@@ -29,7 +29,7 @@ enum TextStyleProfile: String, CaseIterable, Identifiable {
   var description: String {
     switch self {
     case .off: "Raw transcript — exactly what you said"
-    case .casual: "Clean & casual — no filler, minimal punctuation"
+    case .casual: "Clean & casual — keeps ? and !, no trailing period"
     case .veryCasual: "Lowercase, no punctuation — like a text"
     case .custom: "Your own instruction"
     }
@@ -38,8 +38,16 @@ enum TextStyleProfile: String, CaseIterable, Identifiable {
   var prompt: String {
     switch self {
     case .off: ""
-    case .casual: "Rewrite casual: no commas, no trailing period, caps first letter, strip um uh like filler and repeats, keep meaning."
-    case .veryCasual: "Rewrite very casual: no commas, no periods, lowercase, strip um uh like you know so actually basically and repeats, keep meaning, no new info."
+    case .casual: """
+      Clean up dictated text. Cap I and the first word. Keep ? and ! where \
+      natural. Periods only between sentences, never last. No commas. Cut \
+      um/uh/like and repeats. Same meaning.
+      """
+    case .veryCasual: """
+      Text-message style. All lowercase. No periods or commas. Keep ? !. \
+      Cut um, uh, like, you know, so, actually, basically, and repeats. \
+      Same meaning, nothing new.
+      """
     case .custom: ""
     }
   }
@@ -71,7 +79,12 @@ struct TextStyleSettingsView: View {
             Text("Try it — hold fn and speak, or read the preview")
               .font(.caption.weight(.medium)).foregroundStyle(.secondary)
             Spacer()
-            Text(profile.displayName).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 4).background(SettingsTheme.accent.opacity(0.14), in: Capsule()).foregroundStyle(SettingsTheme.accent)
+            Text(profile.displayName)
+              .font(.caption.weight(.semibold))
+              .padding(.horizontal, 8)
+              .padding(.vertical, 4)
+              .background(SettingsTheme.accent.opacity(0.14), in: Capsule())
+              .foregroundStyle(SettingsTheme.accent)
           }
 
           VStack(spacing: 10) {

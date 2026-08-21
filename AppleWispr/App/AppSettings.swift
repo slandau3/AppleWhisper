@@ -39,6 +39,8 @@ final class AppSettings {
     /// Load-bearing: the History capture toggle. Renaming it resets every
     /// existing user back to the default (on).
     static let savesTranscriptHistory = "savesTranscriptHistory"
+    /// Load-bearing: the dictionary replacements toggle.
+    static let dictionaryReplacementsEnabled = "dictionaryReplacementsEnabled"
   }
 
   @ObservationIgnored
@@ -174,6 +176,12 @@ final class AppSettings {
     didSet { defaults.set(savesTranscriptHistory, forKey: Keys.savesTranscriptHistory) }
   }
 
+  /// Whether finished transcripts run through the deterministic dictionary
+  /// replacement pass (and get its protection around the rewrite model).
+  var appliesReplacements: Bool {
+    didSet { defaults.set(appliesReplacements, forKey: Keys.dictionaryReplacementsEnabled) }
+  }
+
 
 
   /// Resolves the prompt for the current profile — bare minimum to stay under 4K context.
@@ -258,6 +266,7 @@ final class AppSettings {
     customPrompt = defaults.string(forKey: Keys.customPrompt) ?? ""
     dictionary = Self.storedDictionary(in: defaults, key: Keys.userDictionary)
     savesTranscriptHistory = defaults.object(forKey: Keys.savesTranscriptHistory) as? Bool ?? true
+    appliesReplacements = defaults.object(forKey: Keys.dictionaryReplacementsEnabled) as? Bool ?? true
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -313,6 +322,7 @@ struct DictationSessionSettings: Equatable {
   let customPrompt: String
   let dictionaryVocabulary: [String]
   let dictionary: UserDictionary
+  let appliesReplacements: Bool
 
   var resolvedPrompt: String? {
     switch textStyleProfile {
@@ -379,6 +389,7 @@ struct DictationSessionSettings: Equatable {
     textStyleProfile = settings.textStyleProfile
     customPrompt = settings.customPrompt
     dictionary = settings.dictionary
+    appliesReplacements = settings.appliesReplacements
     dictionaryVocabulary = dictionary.vocabulary
   }
 }

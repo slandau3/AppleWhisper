@@ -208,6 +208,15 @@ struct DictionarySettingsView: View {
 
   private var replacementsOptionsSection: some View {
     Section {
+      Toggle(isOn: $settings.appliesReplacements) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Apply replacements")
+          Text("Rewrite heard forms in finished dictations, and protect them around the Text Style rewrite")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+      .toggleStyle(.switch)
       Toggle(isOn: $settings.dictionary.replacementsWholeWords) {
         VStack(alignment: .leading, spacing: 2) {
           Text("Whole words only")
