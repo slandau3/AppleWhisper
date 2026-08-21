@@ -26,12 +26,15 @@ struct SettingsCard<Content: View>: View {
       .padding(.bottom, 8)
     }
     .background {
-      if reduceTransparency {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .fill(Color(nsColor: .controlBackgroundColor))
+      let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+      if #available(macOS 26.0, *), !reduceTransparency {
+        shape
+          .fill(.clear)
+          .glassEffect(.regular, in: shape)
+      } else if reduceTransparency {
+        shape.fill(Color(nsColor: .controlBackgroundColor))
       } else {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .fill(.regularMaterial)
+        shape.fill(SettingsTheme.cardMaterial)
       }
     }
     .overlay {

@@ -3,10 +3,17 @@ import SwiftUI
 
 /// The Edge Glow particle cloud: silver motes chasing the beam's sweeping
 /// origin while listening, rendered by a Metal compute pipeline
-/// (ParticleCloud.metal) into a transparent MTKView. The session ramp and the
-/// sweep clock mirror the border glow's — same trigger, same duration, same
-/// sessionEpoch reset — so the cloud blooms, drains, and travels with it. A
-/// dead microphone zeroes the ramp instantly: only the static amber outline
+/// (ParticleCloud.metal) into a transparent MTKView.
+///
+/// Division of labor: this view pushes *discrete* session state (listening,
+/// microphone-alive, palette, session epoch) into the renderer, and the
+/// renderer owns both clocks — the sweep origin and the session ramp — so
+/// entry and drain are computed per frame in `draw()` rather than animated
+/// through SwiftUI. That removes the old failure mode where particles waited
+/// on a keyframe chain while the black surface was already up, and it keeps
+/// per-frame work out of SwiftUI entirely.
+///
+/// A dead microphone zeroes the ramp instantly: only the static amber outline
 /// may remain (CONTEXT.md: dead microphone ≠ silence).
 struct HUDParticleCloudView: View {
   let content: DictationHUDContent
@@ -14,68 +21,17 @@ struct HUDParticleCloudView: View {
   let cornerRadius: CGFloat
   let topFilletRadius: CGFloat
 
-  /// Reset on every session start, in the same runloop turn as the glow
-  /// view's, so both sweeps stay in phase.
-  @State private var sweepStart = Date()
-
-  /// Mirrors `content.showsVoiceVisual` for the ramp's keyframe trigger,
-  /// exactly like HUDEdgeGlowView: a view mounted while listening is
-  /// already true would never see its trigger change, stay at progress 0,
-  /// and keep the MTKView paused.
-  @State private var ramped = false
-
   var body: some View {
-    GeometryReader { proxy in
-      let listening = content.showsVoiceVisual
-      TimelineView(.animation(paused: !listening)) { context in
-        // Plain values for the @Sendable keyframeAnimator content
-        // closure; the body re-evaluates every timeline frame, so
-        // they stay fresh.
-        let size = proxy.size
-        let alive = content.isAudioAlive
-        let palette = settings.glowPalette
-        let target = HUDGlowSilhouetteShape.point(
-          atArcFraction: HUDEdgeGlowView.sweepFraction(
-            at: context.date.timeIntervalSince(sweepStart)
-          ),
-          cornerRadius: cornerRadius,
-          topFilletRadius: topFilletRadius,
-          inset: 0,
-          in: size
-        )
-        let center = CGPoint(
-          x: target.x / max(size.width, 1),
-          y: target.y / max(size.height, 1)
-        )
-        Color.clear
-          .keyframeAnimator(
-            initialValue: 0.0,
-            trigger: ramped
-          ) { view, progress in
-            view.overlay {
-              ParticleCloudSurface(
-                progress: Float(progress) * (alive ? 1 : 0),
-                center: center,
-                palette: palette
-              )
-            }
-          } keyframes: { _ in
-            if ramped {
-              LinearKeyframe(1.0, duration: HUDEdgeGlowView.rampDuration)
-            } else {
-              LinearKeyframe(0.0, duration: HUDEdgeGlowView.rampDuration)
-            }
-          }
-      }
-    }
+    ParticleCloudSurface(
+      isListening: content.showsVoiceVisual,
+      isAudioAlive: content.isAudioAlive,
+      palette: settings.glowPalette,
+      sessionEpoch: content.sessionEpoch,
+      cornerRadius: cornerRadius,
+      topFilletRadius: topFilletRadius
+    )
     .allowsHitTesting(false)
     .accessibilityHidden(true)
-    .onChange(of: content.sessionEpoch) {
-      sweepStart = .now
-    }
-    .onChange(of: content.showsVoiceVisual, initial: true) { _, listening in
-      ramped = listening
-    }
   }
 }
 
@@ -83,15 +39,12 @@ struct HUDParticleCloudView: View {
 /// init is explicitly nonisolated; the representable callbacks stay on the
 /// main actor per the protocol.
 private struct ParticleCloudSurface: NSViewRepresentable {
-  let progress: Float
-  let center: CGPoint
+  let isListening: Bool
+  let isAudioAlive: Bool
   let palette: HUDGlowPalette
-
-  nonisolated init(progress: Float, center: CGPoint, palette: HUDGlowPalette) {
-    self.progress = progress
-    self.center = center
-    self.palette = palette
-  }
+  let sessionEpoch: Int
+  let cornerRadius: CGFloat
+  let topFilletRadius: CGFloat
 
   func makeCoordinator() -> ParticleRenderer {
     ParticleRenderer()
@@ -103,9 +56,9 @@ private struct ParticleCloudSurface: NSViewRepresentable {
     // The compute pipeline writes straight into the drawable.
     view.framebufferOnly = false
     view.colorPixelFormat = .bgra8Unorm
-    view.clearColor = MTLClearColorMake(0, 0, 0, 0)
     // macOS: transparency lives on the backing CAMetalLayer (there is no
-    // NSView.backgroundColor to clear).
+    // NSView.backgroundColor to clear); the clear happens in our own render
+    // pass, so the view's clearColor is never read.
     view.layer?.isOpaque = false
     view.preferredFramesPerSecond = 60
     view.enableSetNeedsDisplay = false
@@ -117,25 +70,25 @@ private struct ParticleCloudSurface: NSViewRepresentable {
     push(to: view, coordinator: context.coordinator)
   }
 
-  /// At ramp zero the render loop stops entirely; one forced draw first so
-  /// the last visible frame is a cleared one, not frozen motes.
+  /// Discrete state only — never per-frame animation values. Unpausing here
+  /// is synchronous with the state change, so the next display tick is
+  /// already rendering the entry ramp; there is no animation chain to wait
+  /// behind.
   private func push(to view: MTKView, coordinator: ParticleRenderer) {
-    coordinator.progress = progress
-    coordinator.center = center
+    coordinator.isListening = isListening
+    coordinator.isAudioAlive = isAudioAlive
+    coordinator.cornerRadius = cornerRadius
+    coordinator.topFilletRadius = topFilletRadius
+    coordinator.resetSweepIfNeeded(sessionEpoch)
     coordinator.applyPalette(palette)
-    if progress == 0 {
-      if !view.isPaused {
-        view.isPaused = true
-        view.draw()
-      }
-    } else {
+    if view.isPaused {
       view.isPaused = false
     }
   }
 }
 
-/// Owns the Metal state and drives one compute pass per frame: clear the
-/// drawable, then move and draw every particle. MTKViewDelegate is
+/// Owns the Metal state and drives one pass per frame: clear the drawable via
+/// our own render pass, then move and draw every particle. MTKViewDelegate is
 /// main-actor-isolated in the macOS 26 SDK, so the renderer lives there too.
 @MainActor
 final class ParticleRenderer: NSObject {
@@ -157,25 +110,32 @@ final class ParticleRenderer: NSObject {
 
   nonisolated static let particleCount = 32
 
-  var progress: Float = 0
-  var center = CGPoint(x: 0.5, y: 0.5)
+  var isListening = false
+  var isAudioAlive = true
+  var cornerRadius: CGFloat = 0
+  var topFilletRadius: CGFloat = 0
   private var appliedPalette = HUDGlowPalette.spectrum
+  private var sweepStart = Date()
+  private var renderedSessionEpoch: Int?
+  /// When the active/inactive boundary was last crossed; the ramp is pure
+  /// elapsed time from here, so no animation framework is involved.
+  private var activityChangedAt = Date.distantPast
+  private var lastKnownActivity: Bool?
 
   let device: MTLDevice?
   private let pipeline: Pipeline?
 
   private struct Pipeline {
     let commandQueue: MTLCommandQueue
-    let cleanState: MTLComputePipelineState
     let drawState: MTLComputePipelineState
     let particleBuffer: MTLBuffer
   }
 
-  /// Built once for the process rather than per renderer. Compiling the two
-  /// compute kernels costs real milliseconds, and it used to land on the first
-  /// frame of a session — every session, since the renderer is remade each time
-  /// the visual appears. Only one HUD exists at a time, so one particle buffer
-  /// is enough.
+  /// Built once for the process rather than per renderer. Compiling the compute
+  /// kernel costs real milliseconds, and it used to land on the first frame of
+  /// a session — every session, since the renderer is remade each time the
+  /// visual appears. Only one HUD exists at a time, so one particle buffer is
+  /// enough.
   private static let sharedDevice = MTLCreateSystemDefaultDevice()
   private static let sharedPipeline: Pipeline? = sharedDevice.flatMap { makePipeline(device: $0) }
 
@@ -197,9 +157,7 @@ final class ParticleRenderer: NSObject {
     guard
       let commandQueue = device.makeCommandQueue(),
       let library = try? device.makeDefaultLibrary(bundle: .main),
-      let cleanFunction = library.makeFunction(name: "cleanScreen"),
       let drawFunction = library.makeFunction(name: "drawParticles"),
-      let cleanState = try? device.makeComputePipelineState(function: cleanFunction),
       let drawState = try? device.makeComputePipelineState(function: drawFunction)
     else {
       return nil
@@ -226,10 +184,15 @@ final class ParticleRenderer: NSObject {
 
     return Pipeline(
       commandQueue: commandQueue,
-      cleanState: cleanState,
       drawState: drawState,
       particleBuffer: particleBuffer
     )
+  }
+
+  func resetSweepIfNeeded(_ sessionEpoch: Int) {
+    guard renderedSessionEpoch != sessionEpoch else { return }
+    renderedSessionEpoch = sessionEpoch
+    sweepStart = .now
   }
 
   /// Recolors the live buffer when the palette pick changes.
@@ -244,6 +207,22 @@ final class ParticleRenderer: NSObject {
       particles[index].color = colors[index % colors.count]
     }
   }
+
+  /// The session ramp, from the renderer's own clock: effectively instant on
+  /// entry (the black surface must never beat the effect), quick on drain.
+  private func currentProgress(at now: Date) -> Float {
+    let active = isListening && isAudioAlive
+    if active != lastKnownActivity {
+      lastKnownActivity = active
+      activityChangedAt = now
+    }
+    if active {
+      let elapsed = now.timeIntervalSince(activityChangedAt)
+      return Float(min(elapsed / HUDEdgeGlowView.entryDuration, 1))
+    }
+    let elapsed = now.timeIntervalSince(activityChangedAt)
+    return Float(max(1 - elapsed / HUDEdgeGlowView.drainDuration, 0))
+  }
 }
 
 extension ParticleRenderer: MTKViewDelegate {
@@ -251,29 +230,70 @@ extension ParticleRenderer: MTKViewDelegate {
     guard
       let pipeline,
       let drawable = view.currentDrawable,
-      let commandBuffer = pipeline.commandQueue.makeCommandBuffer(),
-      let encoder = commandBuffer.makeComputeCommandEncoder()
+      let commandBuffer = pipeline.commandQueue.makeCommandBuffer()
     else {
       return
     }
 
-    let texture = drawable.texture
-    encoder.setTexture(texture, index: 0)
+    let now = Date.now
+    let progress = currentProgress(at: now)
 
-    encoder.setComputePipelineState(pipeline.cleanState)
-    let width = pipeline.cleanState.threadExecutionWidth
-    let height = pipeline.cleanState.maxTotalThreadsPerThreadgroup / width
-    encoder.dispatchThreads(
-      MTLSize(width: texture.width, height: texture.height, depth: 1),
-      threadsPerThreadgroup: MTLSize(width: width, height: height, depth: 1)
+    // Fully idle: present one last cleared frame, then stop the render loop.
+    // The next push() from SwiftUI unpauses synchronously with the state
+    // change, so resuming never waits behind a keyframe chain.
+    if progress <= 0, !isListening {
+      if let clearEncoder = makeClearEncoder(commandBuffer: commandBuffer, drawable: drawable) {
+        clearEncoder.endEncoding()
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+      }
+      view.isPaused = true
+      return
+    }
+
+    guard let clearEncoder = makeClearEncoder(commandBuffer: commandBuffer, drawable: drawable) else {
+      return
+    }
+    clearEncoder.endEncoding()
+    encodeParticlePass(
+      encoder: commandBuffer.makeComputeCommandEncoder(),
+      drawable: drawable,
+      size: view.bounds.size,
+      now: now
     )
+    commandBuffer.present(drawable)
+    commandBuffer.commit()
+  }
 
+  /// One compute pass: the sweeping origin for this instant, then all 32
+  /// particles moved and drawn against it.
+  private func encodeParticlePass(
+    encoder: MTLComputeCommandEncoder?,
+    drawable: CAMetalDrawable,
+    size: CGSize,
+    now: Date
+  ) {
+    guard let encoder, let pipeline else { return }
+    encoder.setTexture(drawable.texture, index: 0)
     encoder.setComputePipelineState(pipeline.drawState)
-    encoder.setBuffer(pipeline.particleBuffer, offset: 0, index: 0)
-    var info = CloudInfo(
-      center: SIMD2(Float(center.x), Float(center.y)),
-      progress: progress
+
+    let target = HUDGlowSilhouetteShape.point(
+      atArcFraction: HUDEdgeGlowView.sweepFraction(
+        at: now.timeIntervalSince(sweepStart)
+      ),
+      cornerRadius: cornerRadius,
+      topFilletRadius: topFilletRadius,
+      inset: 0,
+      in: size
     )
+    var info = CloudInfo(
+      center: SIMD2(
+        Float(target.x / max(size.width, 1)),
+        Float(target.y / max(size.height, 1))
+      ),
+      progress: currentProgress(at: now)
+    )
+    encoder.setBuffer(pipeline.particleBuffer, offset: 0, index: 0)
     encoder.setBytes(&info, length: MemoryLayout<CloudInfo>.stride, index: 1)
     encoder.dispatchThreads(
       MTLSize(width: Self.particleCount, height: 1, depth: 1),
@@ -283,10 +303,23 @@ extension ParticleRenderer: MTKViewDelegate {
         depth: 1
       )
     )
-
     encoder.endEncoding()
-    commandBuffer.present(drawable)
-    commandBuffer.commit()
+  }
+
+  /// Our own render pass with an explicit load-action clear. Deliberately not
+  /// `view.currentRenderPassDescriptor`: that accessor can block on the window
+  /// server while SwiftUI holds the main thread in layout, which reads as
+  /// occasional stutter exactly like the one being fixed here.
+  private func makeClearEncoder(
+    commandBuffer: MTLCommandBuffer,
+    drawable: CAMetalDrawable
+  ) -> MTLRenderCommandEncoder? {
+    let pass = MTLRenderPassDescriptor()
+    pass.colorAttachments[0].texture = drawable.texture
+    pass.colorAttachments[0].loadAction = .clear
+    pass.colorAttachments[0].storeAction = .store
+    pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+    return commandBuffer.makeRenderCommandEncoder(descriptor: pass)
   }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}

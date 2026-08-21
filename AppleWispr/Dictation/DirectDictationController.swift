@@ -26,6 +26,7 @@ final class DirectDictationController {
   private let hudController: DictationHUDController
   private let textInsertionService = TextInsertionService()
   private let usageTracker: UsageTracker
+  private let transcriptStore: TranscriptStore?
 
   private var keyEventMonitor: GlobalKeyEventMonitor?
   private var machine = DictationSessionMachine()
@@ -48,11 +49,13 @@ final class DirectDictationController {
   init(
     settings: AppSettings,
     hudController: DictationHUDController,
-    usageTracker: UsageTracker
+    usageTracker: UsageTracker,
+    transcriptStore: TranscriptStore? = nil
   ) {
     self.settings = settings
     self.hudController = hudController
     self.usageTracker = usageTracker
+    self.transcriptStore = transcriptStore
     keyEventMonitor = GlobalKeyEventMonitor { [weak self] event in
       Task { @MainActor [weak self] in
         self?.handle(event)
@@ -74,36 +77,6 @@ final class DirectDictationController {
   /// tests exercise never need a microphone, the recognizer, or the key tap.
   static var isRunningUnderTests: Bool {
     ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-  }
-
-  /// Routes model downloads to both places they matter: the Language section,
-  /// and the HUD when a session is already waiting on that very language.
-  private func observeModelDownloads() {
-    let handler: @Sendable (SpeechRecognitionService.ModelDownload) -> Void = { [weak self] download in
-      Task { @MainActor in
-        self?.receive(download)
-      }
-    }
-
-    Task { [speechService] in
-      await speechService.setDownloadHandler(handler)
-    }
-  }
-
-  private func receive(_ download: SpeechRecognitionService.ModelDownload) {
-    onLanguageDownloadChange?(download.locale.identifier, download.fraction)
-
-    // Only speak up in the HUD for the language this session is waiting on.
-    guard machine.isSessionActive, locale(for: activeSlot) == download.locale else { return }
-
-    guard let fraction = download.fraction else {
-      hudController.showModelDownload(nil)
-      return
-    }
-    let name = SpeechLanguageCatalog.shortName(for: download.locale)
-    hudController.showModelDownload(
-      "Downloading \(name)… \(Int(fraction * 100))%"
-    )
   }
 
   /// Pushes the recorded Settings bindings into the event tap; called at
@@ -199,74 +172,6 @@ final class DirectDictationController {
       activeSlot = .primary
     }
     send(.menuToggled(now: .now))
-  }
-
-  func requestPermissionsAndPrepare() {
-    permissionTask?.cancel()
-    isPrepared = false
-    preparationFailureMessage = nil
-
-    permissionTask = Task { [weak self] in
-      guard let self else { return }
-
-      let microphoneGranted = await PermissionService.requestMicrophoneAccess()
-      guard !Task.isCancelled else { return }
-      guard microphoneGranted else {
-        preparationFailed(message: "Microphone permission required")
-        return
-      }
-
-      let speechGranted = await PermissionService.requestSpeechAccess()
-      guard !Task.isCancelled else { return }
-      guard speechGranted else {
-        preparationFailed(message: "Speech permission required")
-        return
-      }
-
-      // Ask for one privacy permission at a time. Requesting Accessibility
-      // beside the microphone prompt makes macOS stack or suppress dialogs.
-      PermissionService.requestAccessibilityAccess()
-
-      do {
-        try await prepareLanguages()
-      } catch {
-        guard !Task.isCancelled else { return }
-        preparationFailed(message: error.localizedDescription)
-        return
-      }
-
-      isPrepared = true
-      installTriggerMonitor()
-    }
-  }
-
-  /// Watches for a permission the user is granting right now.
-  ///
-  /// Accessibility is granted in System Settings while AppleWispr is already
-  /// running, and macOS tells the app nothing when it changes. Checking once at
-  /// launch meant the trigger key stayed dead after the user had done everything
-  /// right, with no hint that a relaunch was needed. This polls instead, and
-  /// installs the tap the moment it is allowed to.
-  private func startPermissionWatch() {
-    guard permissionWatchTask == nil else { return }
-
-    permissionWatchTask = Task { [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(1))
-        guard !Task.isCancelled, let self else { return }
-        // Never interrupt the dialog the user is reading.
-        guard !PermissionAlert.isPresenting else { continue }
-        guard PermissionService.hasAccessibilityAccess else { continue }
-
-        permissionWatchTask = nil
-        if keyEventMonitor?.start() == true {
-          hudController.showMessage("AppleWispr is ready")
-        } else {
-          PermissionAlert.requestRelaunch()
-        }
-        return
-      }
-    }
   }
 
   private func handle(_ event: GlobalKeyEventMonitor.Event) {
@@ -389,14 +294,11 @@ final class DirectDictationController {
       fail(message: "Preparing speech…", wasCancelled: false)
       return
     }
-    let vocabulary = currentSessionSettings?.dictionaryVocabulary ?? []
-
     sessionStartTask = Task { [weak self] in
       guard let self else { return }
       do {
         try await speechService.start(
           locale: locale,
-          dictionaryVocabulary: vocabulary,
           updateHandler: { [weak self] update in
             Task { @MainActor [weak self] in
               self?.receive(update)
@@ -449,22 +351,21 @@ final class DirectDictationController {
       guard let self else { return }
       do {
         let rawText = try await speechService.finish()
-    // Dictionary replacements disabled for now — raw transcription.
-    let dictionaryText = rawText // DictionaryReplacements(self.currentSessionSettings?.dictionary ?? UserDictionary()).apply(to: rawText)
         let text: String
         if let sessionSettings = self.currentSessionSettings,
           let prompt = sessionSettings.resolvedPrompt,
-          !dictionaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
-          text = await self.casualRewrite(dictionaryText, prompt: prompt)
+          text = await self.casualRewrite(rawText, prompt: prompt)
         } else if let sessionSettings = self.currentSessionSettings,
           sessionSettings.casualRewriteEnabled,
-          !dictionaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
           // Back-compat for old toggle
-          text = await self.casualRewrite(dictionaryText, prompt: TextStyleProfile.casual.prompt)
+          text = await self.casualRewrite(rawText, prompt: TextStyleProfile.casual.prompt)
         } else {
-          text = dictionaryText
+          // Raw SpeechTranscriber text: no dictionary bias or replacement pass.
+          text = rawText
         }
         hudController.hide()
         let outcome = await textInsertionService.insert(text, into: focusedTarget)
@@ -477,6 +378,18 @@ final class DirectDictationController {
             wordCount: wordCount,
             speakingDuration: speakingDuration
           )
+          // Strictly after insertion, per the latency rule: history is a
+          // passenger on a finished session, never a stop on the way.
+          if settings.savesTranscriptHistory, let transcriptStore {
+            await transcriptStore.insert(
+              StoredTranscript.Draft(
+                source: .dictation,
+                text: text,
+                languageTag: activeLanguageTag,
+                duration: speakingDuration
+              )
+            )
+          }
         case .unavailable:
           send(.sessionEnded)
           hudController.showMessage("Couldn't insert text")
@@ -563,6 +476,110 @@ final class DirectDictationController {
       return out.isEmpty ? text : out
     } catch {
       return text
+    }
+  }
+}
+
+/// Launch-time preparation: model-download reporting and the permission
+/// chain. Split from the class body to keep the session machine readable;
+/// these run once at startup, never mid-session. Same-file extension so the
+/// private members stay private.
+extension DirectDictationController {
+  /// Routes model downloads to both places they matter: the Language section,
+  /// and the HUD when a session is already waiting on that very language.
+  func observeModelDownloads() {
+    let handler: @Sendable (SpeechRecognitionService.ModelDownload) -> Void = { [weak self] download in
+      Task { @MainActor in
+        self?.receive(download)
+      }
+    }
+
+    Task { [speechService] in
+      await speechService.setDownloadHandler(handler)
+    }
+  }
+
+  func receive(_ download: SpeechRecognitionService.ModelDownload) {
+    onLanguageDownloadChange?(download.locale.identifier, download.fraction)
+
+    // Only speak up in the HUD for the language this session is waiting on.
+    guard machine.isSessionActive, locale(for: activeSlot) == download.locale else { return }
+
+    guard let fraction = download.fraction else {
+      hudController.showModelDownload(nil)
+      return
+    }
+    let name = SpeechLanguageCatalog.shortName(for: download.locale)
+    hudController.showModelDownload(
+      "Downloading \(name)… \(Int(fraction * 100))%"
+    )
+  }
+
+  func requestPermissionsAndPrepare() {
+    permissionTask?.cancel()
+    isPrepared = false
+    preparationFailureMessage = nil
+
+    permissionTask = Task { [weak self] in
+      guard let self else { return }
+
+      let microphoneGranted = await PermissionService.requestMicrophoneAccess()
+      guard !Task.isCancelled else { return }
+      guard microphoneGranted else {
+        preparationFailed(message: "Microphone permission required")
+        return
+      }
+
+      let speechGranted = await PermissionService.requestSpeechAccess()
+      guard !Task.isCancelled else { return }
+      guard speechGranted else {
+        preparationFailed(message: "Speech permission required")
+        return
+      }
+
+      // Ask for one privacy permission at a time. Requesting Accessibility
+      // beside the microphone prompt makes macOS stack or suppress dialogs.
+      PermissionService.requestAccessibilityAccess()
+
+      do {
+        try await prepareLanguages()
+      } catch {
+        guard !Task.isCancelled else { return }
+        preparationFailed(message: error.localizedDescription)
+        return
+      }
+
+      isPrepared = true
+      installTriggerMonitor()
+    }
+  }
+
+  /// Watches for a permission the user is granting right now.
+  ///
+  /// Accessibility is granted in System Settings while AppleWispr is already
+  /// running, and macOS tells the app nothing when it changes. Checking once at
+  /// launch meant the trigger key stayed dead after the user had done everything
+  /// right, with no hint that a relaunch was needed. This polls instead, and
+  /// installs the tap the moment it is allowed to.
+  func startPermissionWatch() {
+    guard permissionWatchTask == nil else { return }
+
+    permissionWatchTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled, let self else { return }
+        // Never interrupt the dialog the user is reading.
+        guard !PermissionAlert.isPresenting else { continue }
+        guard PermissionService.hasAccessibilityAccess else { continue }
+
+        permissionWatchTask = nil
+        if keyEventMonitor?.start() == true {
+          hudController.showMessage("AppleWispr is ready")
+        } else {
+          PermissionAlert.requestRelaunch()
+        }
+        return
+      }
     }
   }
 }

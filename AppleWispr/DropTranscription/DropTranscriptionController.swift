@@ -21,6 +21,7 @@ final class DropTranscriptionController {
 
   private let settings: AppSettings
   private let hud: DropHUDController
+  private let transcriptStore: TranscriptStore?
   private let transcriptionService = FileTranscriptionService()
   private let dragWatcher = DragWatcher()
   private var job: Task<Void, Never>?
@@ -37,9 +38,14 @@ final class DropTranscriptionController {
 
   var isRunning: Bool { job != nil }
 
-  init(settings: AppSettings, hud: DropHUDController) {
+  init(
+    settings: AppSettings,
+    hud: DropHUDController,
+    transcriptStore: TranscriptStore? = nil
+  ) {
     self.settings = settings
     self.hud = hud
+    self.transcriptStore = transcriptStore
     offer = TranscriptOffer(settings: settings, hud: hud)
     hud.onDropReceived = { [weak self] index in
       self?.acceptDrop(languageIndex: index)
@@ -211,6 +217,16 @@ final class DropTranscriptionController {
         // and the Save-to location is what happens if they pick none
         // (CONTEXT.md). The file is real from here on either way.
         let staged = try StagedTranscript.stage(text: transcript.text, source: url)
+        if settings.savesTranscriptHistory, let transcriptStore {
+          await transcriptStore.insert(
+            StoredTranscript.Draft(
+              source: .drop,
+              text: transcript.text,
+              duration: transcript.duration,
+              sourceFileURL: url
+            )
+          )
+        }
         offer.present(
           staged,
           as: DropHUDContent.Transcript(

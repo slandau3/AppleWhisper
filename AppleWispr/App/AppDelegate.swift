@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var readAloudController: ReadAloudController?
   private var settingsWindowController: SettingsWindowController?
   private var usageTracker: UsageTracker?
+  private var transcriptStore: TranscriptStore?
   private let settingsRuntimeState = SettingsRuntimeState()
   private let updaterService = SparkleUpdaterService()
 
@@ -33,14 +34,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.hudStage = stage
     let hudController = DictationHUDController(stage: stage, settings: settings)
     let usageTracker = UsageTracker()
+    let transcriptStore = TranscriptStore()
     let dictationController = DirectDictationController(
       settings: settings,
       hudController: hudController,
-      usageTracker: usageTracker
+      usageTracker: usageTracker,
+      transcriptStore: transcriptStore
     )
     self.hudController = hudController
     self.dictationController = dictationController
     self.usageTracker = usageTracker
+    self.transcriptStore = transcriptStore
 
     let readAloudController = ReadAloudController(
       settings: settings,
@@ -50,7 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     let dropTranscriptionController = DropTranscriptionController(
       settings: settings,
-      hud: DropHUDController(stage: stage)
+      hud: DropHUDController(stage: stage),
+      transcriptStore: transcriptStore
     )
     self.dropTranscriptionController = dropTranscriptionController
     dropTranscriptionController.start()
@@ -168,13 +173,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   private func showSettings() {
-    guard let settings, let usageTracker else { return }
+    guard let settings, let usageTracker, let transcriptStore else { return }
     if settingsWindowController == nil {
       settingsWindowController = SettingsWindowController(
         settings: settings,
         sounds: HUDSounds(),
         runtimeState: settingsRuntimeState,
         usageTracker: usageTracker,
+        transcriptStore: transcriptStore,
         updater: updaterService
       )
     }

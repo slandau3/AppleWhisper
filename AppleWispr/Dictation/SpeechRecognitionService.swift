@@ -201,7 +201,6 @@ actor SpeechRecognitionService {
 
   func start(
     locale: Locale,
-    dictionaryVocabulary: [String] = [],
     updateHandler: @escaping @Sendable (Update) -> Void,
     failureHandler: @escaping @Sendable (String) -> Void,
     levelHandler: (@Sendable (Float) -> Void)? = nil
@@ -211,12 +210,9 @@ actor SpeechRecognitionService {
     }
 
     let prepared = try await takePreparedSession(locale: locale)
-    // Dictionary bias disabled for now — raw transcription.
-    // if !dictionaryVocabulary.isEmpty {
-    //   let context = AnalysisContext()
-    //   context.contextualStrings[.general] = Array(dictionaryVocabulary.prefix(UserDictionary.vocabularyBiasCap))
-    //   try await prepared.analyzer.setContext(context)
-    // }
+    // Raw SpeechTranscriber output is intentional for this build. Dictionary
+    // biasing can be evaluated independently later without changing this
+    // session contract.
     try Task.checkCancellation()
     let (stream, continuation) = AsyncStream.makeStream(
       of: AnalyzerInput.self,

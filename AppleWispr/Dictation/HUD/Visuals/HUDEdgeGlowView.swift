@@ -19,8 +19,13 @@ import SwiftUI
 struct HUDEdgeGlowView: View {
   /// Room the blurred strokes get beyond the shape's border.
   nonisolated static let spill: CGFloat = 28
-  /// Duration of the bloom-in and drain-out ramps.
-  nonisolated static let rampDuration: TimeInterval = 0.4
+  /// The glow must be present from effectively the first reveal frame. This
+  /// cannot be literally zero: a zero-duration keyframe track is never
+  /// scheduled, the animator's progress stays at its initial 0, and the whole
+  /// effect stays invisible. 50ms is 2–3 frames — imperceptible, but real.
+  nonisolated static let entryDuration: TimeInterval = 0.05
+  /// A short drain keeps the end of a session graceful without delaying entry.
+  nonisolated static let drainDuration: TimeInterval = 0.18
   /// Stroke width: crisp line at half this, blurred copies at full. The
   /// gist uses 4 on a 240pt capsule; our shape is wider and the mask eats
   /// brightness, so the strokes need more body to read as a beam.
@@ -103,9 +108,11 @@ struct HUDEdgeGlowView: View {
           // No MoveKeyframe: the track starts from the current
           // value, so a session ending mid-bloom reverses smoothly.
           if ramped {
-            LinearKeyframe(1.0, duration: Self.rampDuration)
+            // Entry must be synchronous with the black HUD reveal, not a
+            // second animation layered behind it.
+            LinearKeyframe(1.0, duration: Self.entryDuration)
           } else {
-            LinearKeyframe(0.0, duration: Self.rampDuration)
+            LinearKeyframe(0.0, duration: Self.drainDuration)
           }
         }
       }
@@ -126,8 +133,8 @@ struct HUDEdgeGlowView: View {
   /// tip → bottom → right tip → back), phase-shifted so t = 0 lands at
   /// bottom-center. Shared with the particle cloud so the motes chase the
   /// same point the beam highlights.
-  nonisolated static func sweepFraction(at t: TimeInterval) -> Double {
-    let phase = ((t / sweepDuration) + 0.5)
+  nonisolated static func sweepFraction(at elapsed: TimeInterval) -> Double {
+    let phase = ((elapsed / sweepDuration) + 0.5)
       .truncatingRemainder(dividingBy: 2.0)
     let linear = phase < 1.0 ? phase : 2.0 - phase
     // Mostly linear: full smoothstep easing parks the origin at each
@@ -140,14 +147,14 @@ struct HUDEdgeGlowView: View {
 
   /// Where the mask origin sits at time `t`, in this view's coordinates.
   nonisolated private static func sweepOrigin(
-    at t: TimeInterval,
+    at elapsed: TimeInterval,
     in size: CGSize,
     cornerRadius: CGFloat,
     topFilletRadius: CGFloat,
     inset: CGFloat
   ) -> CGPoint {
     HUDGlowSilhouetteShape.point(
-      atArcFraction: sweepFraction(at: t),
+      atArcFraction: sweepFraction(at: elapsed),
       cornerRadius: cornerRadius,
       topFilletRadius: topFilletRadius,
       inset: inset,

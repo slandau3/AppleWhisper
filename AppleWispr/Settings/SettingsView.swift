@@ -7,6 +7,7 @@ struct SettingsView: View {
   let sounds: HUDSounds
   let runtimeState: SettingsRuntimeState
   let usageTracker: UsageTracker
+  let transcriptStore: TranscriptStore
   let updater: SparkleUpdaterService
   let onClose: () -> Void
 
@@ -54,6 +55,7 @@ struct SettingsView: View {
         settings: settings,
         sounds: sounds,
         usageTracker: usageTracker,
+        transcriptStore: transcriptStore,
         runtimeState: runtimeState,
         updater: updater
       )
@@ -94,6 +96,7 @@ private struct SettingsContent: View {
   @Bindable var settings: AppSettings
   let sounds: HUDSounds
   let usageTracker: UsageTracker
+  let transcriptStore: TranscriptStore
   let runtimeState: SettingsRuntimeState
   let updater: SparkleUpdaterService
 
@@ -135,6 +138,8 @@ private struct SettingsContent: View {
             ShortcutsSettingsView(settings: settings)
           case .updates:
             UpdatesSettingsView(updater: updater)
+          case .history:
+            HistorySettingsView(settings: settings, store: transcriptStore)
           case .insights:
             InsightsSettingsView(tracker: usageTracker)
           }
@@ -152,7 +157,7 @@ private struct SettingsContent: View {
   private var isFormPane: Bool {
     switch section {
     case .appearance, .sounds, .textStyle, .dictionary: true
-    case .dropTranscription, .readAloud, .language, .shortcuts, .updates, .insights: false
+    case .dropTranscription, .readAloud, .language, .shortcuts, .updates, .history, .insights: false
     }
   }
 
@@ -196,6 +201,10 @@ private extension View {
       fileURL: FileManager.default.temporaryDirectory
         .appending(path: "AppleWisprSettingsPreview-usage.json")
     )),
+    transcriptStore: TranscriptStore(
+      url: FileManager.default.temporaryDirectory
+        .appending(path: "AppleWisprSettingsPreview-transcripts.sqlite")
+    ),
     updater: SparkleUpdaterService(),
     onClose: {}
   )

@@ -21,6 +21,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     sounds: HUDSounds,
     runtimeState: SettingsRuntimeState,
     usageTracker: UsageTracker,
+    transcriptStore: TranscriptStore,
     updater: SparkleUpdaterService
   ) {
     let window = AppleWisprSettingsWindow(
@@ -36,6 +37,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         sounds: sounds,
         runtimeState: runtimeState,
         usageTracker: usageTracker,
+        transcriptStore: transcriptStore,
         updater: updater,
         onClose: { [weak window] in window?.close() }
       )

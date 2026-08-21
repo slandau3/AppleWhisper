@@ -14,6 +14,10 @@ struct SettingsWindowTests {
         fileURL: FileManager.default.temporaryDirectory
           .appending(path: "AppleWisprSettingsWindowTests-" + UUID().uuidString + ".json")
       )),
+      transcriptStore: TranscriptStore(
+        url: FileManager.default.temporaryDirectory
+          .appending(path: "AppleWisprSettingsWindowTests-" + UUID().uuidString + ".sqlite")
+      ),
       updater: SparkleUpdaterService()
     )
     let window = try #require(controller.window)
@@ -32,7 +36,7 @@ struct SettingsWindowTests {
   @Test func settingsSectionsStayFocusedOnImplementedFeatures() {
     let expected: [SettingsSection] = [
       .appearance, .sounds, .textStyle, .dictionary, .dropTranscription, .readAloud, .language,
-      .shortcuts, .updates, .insights,
+      .shortcuts, .updates, .history, .insights,
     ]
     #expect(SettingsSection.allCases == expected)
     #expect(SettingsSectionGroup.settings.sections == expected)

@@ -36,6 +36,9 @@ final class AppSettings {
     static let textStyleProfile = "textStyleProfile"
     static let customPrompt = "customPrompt"
     static let userDictionary = "userDictionary"
+    /// Load-bearing: the History capture toggle. Renaming it resets every
+    /// existing user back to the default (on).
+    static let savesTranscriptHistory = "savesTranscriptHistory"
   }
 
   @ObservationIgnored
@@ -165,6 +168,12 @@ final class AppSettings {
     didSet { Self.store(dictionary, in: defaults, key: Keys.userDictionary) }
   }
 
+  /// Whether finished transcriptions land in the local history database.
+  /// Turning it off stops new writes; existing rows stay until cleared.
+  var savesTranscriptHistory: Bool {
+    didSet { defaults.set(savesTranscriptHistory, forKey: Keys.savesTranscriptHistory) }
+  }
+
 
 
   /// Resolves the prompt for the current profile — bare minimum to stay under 4K context.
@@ -248,6 +257,7 @@ final class AppSettings {
     }
     customPrompt = defaults.string(forKey: Keys.customPrompt) ?? ""
     dictionary = Self.storedDictionary(in: defaults, key: Keys.userDictionary)
+    savesTranscriptHistory = defaults.object(forKey: Keys.savesTranscriptHistory) as? Bool ?? true
   }
 
   private static func stored<Value: RawRepresentable<String>>(
@@ -323,11 +333,29 @@ struct DictationSessionSettings: Equatable {
   var hudWaveformTint: AnyShapeStyle {
     switch textStyleProfile {
     case .veryCasual:
-      return AnyShapeStyle(LinearGradient(colors: [Color(red: 1.0, green: 0.55, blue: 0.7).opacity(0.85), .white, Color(red: 1.0, green: 0.85, blue: 0.6).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+      return AnyShapeStyle(LinearGradient(
+        colors: [
+          Color(red: 1.0, green: 0.55, blue: 0.7).opacity(0.85),
+          .white,
+          Color(red: 1.0, green: 0.85, blue: 0.6).opacity(0.85),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      ))
     case .casual:
-      return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.62, green: 0.72, blue: 1.0).opacity(0.85), .white, Color(red: 0.62, green: 0.72, blue: 1.0).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+      let blue = Color(red: 0.62, green: 0.72, blue: 1.0).opacity(0.85)
+      return AnyShapeStyle(LinearGradient(
+        colors: [blue, .white, blue],
+        startPoint: .top,
+        endPoint: .bottom
+      ))
     case .custom:
-      return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.5, green: 0.9, blue: 0.6).opacity(0.85), .white, Color(red: 0.5, green: 0.9, blue: 0.6).opacity(0.85)], startPoint: .top, endPoint: .bottom))
+      let green = Color(red: 0.5, green: 0.9, blue: 0.6).opacity(0.85)
+      return AnyShapeStyle(LinearGradient(
+        colors: [green, .white, green],
+        startPoint: .top,
+        endPoint: .bottom
+      ))
     case .off:
       return AnyShapeStyle(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.6)], startPoint: .top, endPoint: .bottom))
     }

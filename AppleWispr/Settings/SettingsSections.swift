@@ -22,6 +22,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
   case language
   case shortcuts
   case updates
+  case history
   case insights
 
   var id: Self { self }
@@ -38,6 +39,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case .language: "Language"
     case .shortcuts: "Shortcuts"
     case .updates: "Updates"
+    case .history: "History"
     case .insights: "Insights"
     }
   }
@@ -53,6 +55,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case .language: "Pick your dictation languages and their keys"
     case .shortcuts: "Rebind the Direct Dictation and Read Aloud keys"
     case .updates: "Keep AppleWispr current"
+    case .history: "Browse what AppleWispr has transcribed"
     case .insights: "Review your local Direct Dictation activity"
     }
   }
@@ -68,6 +71,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case .language: "globe"
     case .shortcuts: "keyboard"
     case .updates: "arrow.down.circle"
+    case .history: "clock.arrow.circlepath"
     case .insights: "chart.bar.xaxis"
     }
   }

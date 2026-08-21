@@ -2,9 +2,9 @@
 using namespace metal;
 
 /// The Edge Glow particle cloud, drawn by a compute pipeline into the
-/// MTKView's drawable (HUDParticleCloudView): silver motes respawn at random
-/// positions, drift toward the glow origin under the notch housing, and are
-/// consumed there. Cloud-wide `progress` (the session ramp) scales every
+/// MTKView's cleared drawable (HUDParticleCloudView): silver motes respawn at
+/// random positions, drift toward the glow origin under the notch housing, and
+/// are consumed there. Cloud-wide `progress` (the session ramp) scales every
 /// particle's alpha and radius, so the cloud fades and shrinks away together.
 ///
 /// These structs are mirrored member-for-member in Swift (ParticleRenderer);
@@ -27,16 +27,6 @@ struct ParticleCloudInfo {
 // Cheap 2D hash → 0…1. Inline so there is no third-party RNG dependency.
 static float rand(float2 seed) {
   return fract(sin(dot(seed, float2(12.9898, 78.233))) * 43758.5453);
-}
-
-kernel void cleanScreen(
-  texture2d<half, access::write> output [[ texture(0) ]],
-  uint2 id [[ thread_position_in_grid ]]
-) {
-  if (id.x >= output.get_width() || id.y >= output.get_height()) {
-    return;
-  }
-  output.write(half4(0), id);
 }
 
 kernel void drawParticles(
