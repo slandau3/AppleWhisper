@@ -95,16 +95,20 @@ Edit `CLAUDE.md`; the symlink follows.
 
 ## Development loop
 
-- Xcode owns the interactive runtime: keep `AppleWispr.xcodeproj` open, use the `AppleWispr` scheme with My Mac as the destination, and launch/debug with Xcode's Run action.
-- OpenCode edits source, tests, and documentation, and may run the documented Debug build and test commands. It must not launch, kill, uninstall, reinstall, or copy the app to `/Applications` as part of the edit loop.
+- Xcode owns the interactive runtime: keep `AppleWispr.xcodeproj` open and use the `AppleWispr` scheme with My Mac as the destination. OpenCode may launch and gracefully restart the app on explicit request.
+- **Dev-run location is fixed:** before launching, copy the freshly built Debug app over `~/Applications/AppleWispr.app` and always launch that copy. System permissions are granted once to that path + signing identity (`AppleWispr Development`, bundle `com.slandau.AppleWispr`) and must survive every rebuild. Never launch straight from DerivedData — its hashed container names change and can re-trigger permission prompts.
+- OpenCode edits source, tests, and documentation, and may run the documented Debug build and test commands. On an explicit user request, it may gracefully restart the current local Debug app process; it must not otherwise kill processes, uninstall, or reinstall the app as part of the edit loop.
 - Do not manually run `codesign`, change the bundle identifier, change the signing team, change entitlements, or reset macOS privacy permissions during ordinary development. The Debug identity and permission state must remain stable.
 - For SwiftUI changes, prefer `#Preview` views with mock data and the Xcode canvas. Use a real app run for AppKit lifecycle, menu-bar, Accessibility, microphone, speech, insertion, and other integration behavior.
 - A relaunch after an executable change is normal for this native app, but it should be one Xcode rebuild/run rather than an uninstall/reinstall cycle.
 
+- **Dev run & HUD effects.** Launch/restart workflow, permission-stability
+  rules, and the Metal particle/glow architecture rules live in
+  `docs/agents/dev-run-and-hud-effects.md`. Read it before launching the app
+  or touching `CoreHUD`/`Dictation/HUD`.
 - **Issue tracker.** GitHub Issues at tornikegomareli/AppleWispr, via the `gh` CLI.
   See `docs/agents/issue-tracker.md`. Work is gated by triage label: see
-  `CONTRIBUTING.md` for which labels mean you can start.
-- **Triage labels.** needs-triage, needs-info, ready-for-agent, ready-for-human,
+  `CONTRIBUTING.md` for which labels mean you can start.- **Triage labels.** needs-triage, needs-info, ready-for-agent, ready-for-human,
   wontfix. See `docs/agents/triage-labels.md`.
 - **Domain docs.** Single-context: `CONTEXT.md` plus `docs/adr/` at the repo root.
   See `docs/agents/domain.md`.
