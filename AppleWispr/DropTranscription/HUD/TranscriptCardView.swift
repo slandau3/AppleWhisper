@@ -97,11 +97,28 @@ struct TranscriptCardView: View {
     .foregroundStyle(.white)
     .padding(.horizontal, 12)
     .padding(.vertical, 8)
-    .background(.black.opacity(0.85), in: Capsule())
+    .background(.regularMaterial, in: Capsule())
+    .overlay {
+      Capsule()
+        .stroke(.white.opacity(0.18), lineWidth: 0.8)
+    }
   }
 
+  /// One recipe, whichever shape draws it, so the fill and the rim always
+  /// agree.
   @ViewBuilder
   private var cardBackground: some View {
+    if #available(macOS 26.0, *) {
+      // System ConcentricRectangle so inner and outer arcs share a centre
+      // automatically with the outer HUD surface.
+      cardGlass(ConcentricRectangle())
+    } else {
+      // Fall back to the computed 14*scale (outer − 6*scale inset).
+      cardGlass(RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous))
+    }
+  }
+
+  private func cardGlass<S: Shape>(_ shape: S) -> some View {
     let baseOpacity: Double = {
       // Respect reduceTransparency / increased contrast per liquid-glass.md
       // guidance: translucency adapts, solid fallback with stronger border.
@@ -113,15 +130,26 @@ struct TranscriptCardView: View {
       }
       return isHovered ? 0.11 : 0.07
     }()
-    Group {
-      if #available(macOS 26.0, *) {
-        ConcentricRectangle()
-          .fill(.white.opacity(baseOpacity))
-      } else {
-        RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
-          .fill(.white.opacity(baseOpacity))
+    // A lifted panel of glass, not a grey slab: light pools at the top and
+    // falls away down the card, and the rim catches the same top-lit edge
+    // the housing wears. Hovering raises the pool, so the pointer visibly
+    // warms the surface it can act on.
+    return shape
+      .fill(LinearGradient(
+        colors: [
+          .white.opacity(baseOpacity * 1.7),
+          .white.opacity(baseOpacity * 0.55),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      ))
+      .overlay {
+        shape.stroke(
+          HUDGlassEdge.rim(increasedContrast: contrast == .increased),
+          lineWidth: HUDGlassEdge.lineWidth
+        )
       }
-    }
+      .animation(.easeOut(duration: 0.15), value: isHovered)
   }
 
   /// Shows the five seconds draining away, and stops when the pointer arrives.

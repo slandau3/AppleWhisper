@@ -12,6 +12,11 @@ struct DropTargetView: View {
   var acceptsDrops = true
   var onDrop: (Int) -> Void = { _ in }
 
+  /// Which wells currently have a dragged file over them. The well answers
+  /// the pointer while it hovers — brightening and glowing — because that is
+  /// the moment the user is deciding whether to let go.
+  @State private var targetedWells: Set<Int> = []
+
   var body: some View {
     Group {
       if languageTags.count > 1 {
@@ -42,8 +47,8 @@ struct DropTargetView: View {
     }
     .padding(.horizontal, 14 * style.scale)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(receptiveWell)
-    .modifier(DropAccepting(isEnabled: acceptsDrops) { onDrop(0) })
+    .background(receptiveWell(targeted: targetedWells.contains(0)))
+    .modifier(DropAccepting(isEnabled: acceptsDrops, isTargeted: wellTargeting(0)) { onDrop(0) })
   }
 
   /// With two languages configured the drop itself picks one, so the choice
@@ -61,27 +66,44 @@ struct DropTargetView: View {
             .foregroundStyle(.white.opacity(0.5))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(receptiveWell)
-        .modifier(DropAccepting(isEnabled: acceptsDrops) { onDrop(index) })
+        .background(receptiveWell(targeted: targetedWells.contains(index)))
+        .modifier(DropAccepting(isEnabled: acceptsDrops, isTargeted: wellTargeting(index)) { onDrop(index) })
       }
     }
   }
 
-  /// The receptive edge: a dashed accent stroke over a barely-lifted well.
-  private var receptiveWell: some View {
-    let shape = RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
-    return shape
-      .fill(.white.opacity(0.05))
-      .overlay {
-        shape.strokeBorder(
-          style.accentStroke,
-          style: StrokeStyle(
-            lineWidth: 1.5 * style.scale,
-            dash: [6 * style.scale, 5 * style.scale]
-          )
-        )
-        .opacity(0.85)
+  private func wellTargeting(_ index: Int) -> Binding<Bool> {
+    Binding(
+      get: { targetedWells.contains(index) },
+      set: {
+        if $0 {
+          targetedWells.insert(index)
+        } else {
+          targetedWells.remove(index)
+        }
       }
+    )
+  }
+
+  /// The receptive edge: an accent-rimmed well that brightens and glows while
+  /// a file hangs over it. The rim stays solid so it reads as glass; the old
+  /// dashed stroke read as debug scaffolding. The accent keeps its meaning
+  /// ("release here") — it just stops shouting about it.
+  private func receptiveWell(targeted: Bool) -> some View {
+    RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
+      .fill(.white.opacity(targeted ? 0.1 : 0.05))
+      .overlay {
+        RoundedRectangle(cornerRadius: style.innerRadius, style: .continuous)
+          .strokeBorder(
+            style.accent.opacity(targeted ? 1 : 0.65),
+            lineWidth: 1.2 * style.scale
+          )
+      }
+      .shadow(
+        color: style.accent.opacity(targeted ? 0.45 : 0.15),
+        radius: (targeted ? 10 : 5) * style.scale
+      )
+      .animation(.easeOut(duration: 0.15), value: targeted)
   }
 }
 
@@ -123,6 +145,7 @@ struct DropMediaGlyph: View {
 /// the item has left the pointer.
 private struct DropAccepting: ViewModifier {
   let isEnabled: Bool
+  @Binding var isTargeted: Bool
   let onDrop: () -> Void
 
   func body(content: Content) -> some View {
@@ -133,7 +156,7 @@ private struct DropAccepting: ViewModifier {
       // — which macOS answers by flying the item back. `public.data` is the
       // broadest thing a file drag can be, so the offer always arrives; what
       // was actually dragged was decided long before this, on the way in.
-      content.onDrop(of: [.data], isTargeted: nil) { _ in
+      content.onDrop(of: [.data], isTargeted: $isTargeted) { _ in
         Task { @MainActor in onDrop() }
         return true
       }

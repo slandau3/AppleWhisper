@@ -209,19 +209,12 @@ struct HUDSurface<Content: View, Overlays: View>: View {
   ///
   /// Decision (liquid-glass.md): solid black would be more faithful to the
   /// physical notch hardware — the camera housing is opaque. We intentionally
-  /// keep the translucent Tahoe glass (`0.72 + .ultraThinMaterial`) because the
-  /// HUD is a functional layer that benefits from showing a hint of wallpaper
-  /// behind it (liquid-glass.md: glass brings focus to underlying content).
-  /// The translucency is restrained (72 %) so it still reads as hardware at a
-  /// glance, and it falls back to opaque black when Reduce Transparency is on,
-  /// per Visual refresh guidance. If a future review decides the island must
-  /// match hardware exactly, replace the `else` branch with `Color.black`.
-  ///
-  /// On macOS 26 the same tint is available as a true Liquid Glass effect
-  /// (`glassEffect(.regular.tint(...))`) grouped in a `GlassEffectContainer`.
-  /// That container is used for housing + fillets so their glass blends
-  /// (liquid-glass.md § Combine multiple views — always use a container for
-  /// multiple glass shapes to get correct blending/morphing and performance).
+  /// keep translucent Tahoe glass because the HUD is a functional layer that
+  /// benefits from showing a hint of wallpaper behind it. The tint lives in
+  /// `HUDGlassEdge`: dark enough for white-text contrast on any wallpaper,
+  /// light enough that `glassEffect`'s refraction and highlight survive —
+  /// stacking a heavy fill under a heavy tint is what read as a flat slab.
+  /// Falls back to opaque black when Reduce Transparency is on.
   private var housingFill: some View {
     Group {
       if reduceTransparency {
@@ -262,18 +255,24 @@ struct HUDSurface<Content: View, Overlays: View>: View {
       GlassEffectContainer(spacing: 0) {
         HStack(alignment: .top, spacing: 0) {
           NotchFilletShape(side: .leading)
-            .fill(Color.black.opacity(0.72))
-            .glassEffect(.regular.tint(.black.opacity(0.72)), in: NotchFilletShape(side: .leading))
+            .fill(Color.black.opacity(HUDGlassEdge.fillOpacity))
+            .glassEffect(
+              .regular.tint(.black.opacity(HUDGlassEdge.tintOpacity)),
+              in: NotchFilletShape(side: .leading)
+            )
             .frame(width: filletSize, height: filletSize)
 
           housingShape
-            .fill(Color.black.opacity(0.72))
-            .glassEffect(.regular.tint(.black.opacity(0.72)), in: housingShape)
+            .fill(Color.black.opacity(HUDGlassEdge.fillOpacity))
+            .glassEffect(
+              .regular.tint(.black.opacity(HUDGlassEdge.tintOpacity)),
+              in: housingShape
+            )
             .frame(width: renderedSize.width, height: renderedSize.height)
             .overlay {
               housingShape.stroke(
-                Color.white.opacity(contrast == .increased ? 0.18 : 0.12),
-                lineWidth: 0.5
+                HUDGlassEdge.rim(increasedContrast: contrast == .increased),
+                lineWidth: HUDGlassEdge.lineWidth
               )
             }
             .shadow(color: .black.opacity(0.35), radius: 11 * metrics.scale, y: 4 * metrics.scale)
@@ -297,8 +296,11 @@ struct HUDSurface<Content: View, Overlays: View>: View {
             }
 
           NotchFilletShape(side: .trailing)
-            .fill(Color.black.opacity(0.72))
-            .glassEffect(.regular.tint(.black.opacity(0.72)), in: NotchFilletShape(side: .trailing))
+            .fill(Color.black.opacity(HUDGlassEdge.fillOpacity))
+            .glassEffect(
+              .regular.tint(.black.opacity(HUDGlassEdge.tintOpacity)),
+              in: NotchFilletShape(side: .trailing)
+            )
             .frame(width: filletSize, height: filletSize)
         }
       }
@@ -322,8 +324,8 @@ struct HUDSurface<Content: View, Overlays: View>: View {
       .overlay {
         if !reduceTransparency {
           housingShape.stroke(
-            Color.white.opacity(contrast == .increased ? 0.18 : 0.12),
-            lineWidth: 0.5
+            HUDGlassEdge.rim(increasedContrast: contrast == .increased),
+            lineWidth: HUDGlassEdge.lineWidth
           )
         } else if contrast == .increased {
           // High-contrast fallback still needs a visible edge when material is gone

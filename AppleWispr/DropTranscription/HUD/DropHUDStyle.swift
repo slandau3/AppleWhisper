@@ -5,7 +5,7 @@ import SwiftUI
 /// value instead of reaching into preferences apiece.
 struct DropHUDStyle {
   let metrics: HUDMetrics
-  /// The accent for glyphs, the peek bar, and the notice.
+  /// The accent for glyphs, the peek bar, the well rim, and the notice.
   ///
   /// The drop surfaces speak the voice visual's colour: Edge Glow lends its
   /// palette — the same hue the status ghost takes during a glow session, so
@@ -13,18 +13,12 @@ struct DropHUDStyle {
   /// the AppleWispr blue. Settings chrome is unaffected either way; the palette
   /// colours the HUD, never the app (CONTEXT.md).
   let accent: Color
-  /// The receptive edge gets the palette's whole gradient rather than one hue
-  /// of it: it is the one element long enough to show a palette off.
-  let accentStroke: AnyShapeStyle
 
   var scale: CGFloat { metrics.scale }
 
   init(settings: DictationSessionSettings) {
     metrics = settings.hudMetrics
     accent = Color(nsColor: settings.dropAccent)
-    accentStroke = settings.voiceVisual == .glow
-      ? settings.glowPalette.stroke
-      : AnyShapeStyle(SettingsTheme.accent)
   }
 
   /// The corner every inner panel shares — the well, the card.

@@ -42,11 +42,25 @@ final class HUDStage {
   var onCardEvent: ((HUDCardEvent) -> Void)?
 
   private let settings: AppSettings
-  private let panel: HUDPanel
+  private var panel: HUDPanel
   private let hostingView: NSHostingView<HUDRootView>
   private var renderedSettings: DictationSessionSettings
   private var orderOutTask: Task<Void, Never>?
   private var messageDismissTask: Task<Void, Never>?
+  /// How long a mount waits before checking that the window server actually
+  /// shows the panel. Long enough for an order-front to settle, short enough
+  /// that a wedged panel is noticed within the session's first breaths.
+  private static let visibilityCheckDelay = Duration.milliseconds(100)
+  private var visibilityRecovery = HUDVisibilityRecovery()
+  private var visibilityCheckTask: Task<Void, Never>?
+  /// The screen the shape last mounted on, so a wake remount can restore the
+  /// same placement without re-asking where the pointer is.
+  private var lastMountedScreen: HUDScreenSnapshot?
+  /// Registered once and never removed: the stage is owned by the app
+  /// delegate for the process's whole life, so the observations are
+  /// app-lifetime too, and tearing them down from a nonisolated `deinit`
+  /// would race the main actor they were made on.
+  private var wakeObservers: [any NSObjectProtocol] = []
 
   init(settings: AppSettings) {
     self.settings = settings
@@ -74,6 +88,33 @@ final class HUDStage {
       contentRect: CGRect(origin: .zero, size: CGSize(width: 1, height: 1)),
       contentView: hostingView
     )
+    observeSystemWake()
+  }
+
+  /// After sleep the window server sometimes stops compositing a panel that
+  /// sits at the shielding level, and `orderFrontRegardless` cannot tell.
+  /// A wake is the one moment a silent remount is free, so the shape heals
+  /// there instead of waiting for the user to notice it never came back.
+  private func observeSystemWake() {
+    let center = NSWorkspace.shared.notificationCenter
+    for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+      let observer = center.addObserver(
+        forName: name,
+        object: nil,
+        queue: .main
+      ) { [weak self] _ in
+        Task { @MainActor in
+          self?.remountAfterSystemWake()
+        }
+      }
+      wakeObservers.append(observer)
+    }
+  }
+
+  private func remountAfterSystemWake() {
+    guard occupant != .none, let screen = lastMountedScreen else { return }
+    HUDLog.visibility("system wake with the shape held; remounting")
+    mount(on: screen)
   }
 
   /// Whether the shape currently takes the mouse. Only a drop surface does.
@@ -103,11 +144,15 @@ final class HUDStage {
         visibleFrame: screen.visibleFrame
       )
     }
-    return HUDPlacement.selectDisplay(
+    let selected = HUDPlacement.selectDisplay(
       from: screens,
       targetDisplayID: displayID,
       pointerLocation: NSEvent.mouseLocation
     )
+    if selected == nil {
+      HUDLog.visibility("no display available; a claim will be skipped")
+    }
+    return selected
   }
 
   /// Hands the shape to `occupant` and puts it on `screen`.
@@ -233,6 +278,15 @@ final class HUDStage {
         self?.onCardEvent?(event)
       }
     )
+    lastMountedScreen = screen
+    presentPanel(on: screen)
+    beginVisibilityWatch(of: screen)
+  }
+
+  /// Level, frame, and front. The level decision lives here because it is the
+  /// screen's property, not the mount's; the rebuild path re-presents through
+  /// the same seam so a rebuilt panel lands exactly where the old one stood.
+  private func presentPanel(on screen: HUDScreenSnapshot) {
     // Non-notch fallback: float as a bottom pill at `visibleFrame`, not as a
     // top-hugging notch shape. Shielding level (above menu bar/full-screen)
     // is only correct where a housing exists to sit behind hardware.
@@ -243,6 +297,59 @@ final class HUDStage {
     }
     panel.setFrame(HUDNotchGeometry.windowFrame(for: screen), display: true)
     panel.orderFrontRegardless()
+  }
+
+  /// Starts a fresh recovery episode and checks, one hop after mounting, that
+  /// the window server actually shows the panel.
+  private func beginVisibilityWatch(of screen: HUDScreenSnapshot) {
+    visibilityRecovery = HUDVisibilityRecovery()
+    watchVisibility(of: screen)
+  }
+
+  private func watchVisibility(of screen: HUDScreenSnapshot) {
+    visibilityCheckTask?.cancel()
+    visibilityCheckTask = Task { [weak self] in
+      try? await Task.sleep(for: Self.visibilityCheckDelay)
+      guard !Task.isCancelled, let self, occupant != .none else { return }
+      recoverVisibility(of: screen)
+    }
+  }
+
+  /// One step of the ladder. A retracted shape must never "recover": its
+  /// panel is ordered out on purpose, which is why the check bails on
+  /// `occupant == .none` before asking the policy anything.
+  private func recoverVisibility(of screen: HUDScreenSnapshot) {
+    switch visibilityRecovery.action(isVisible: panel.isVisible) {
+    case .none:
+      break
+    case .reorder:
+      HUDLog.visibility("panel not visible after mount; ordering front again")
+      panel.orderFrontRegardless()
+      watchVisibility(of: screen)
+    case .rebuild:
+      HUDLog.fault(
+        "panel still not visible; rebuilding it " +
+        "(attempt \(visibilityRecovery.rebuildAttempts) of \(HUDVisibilityRecovery.maxRebuildAttempts))"
+      )
+      rebuildPanel()
+      presentPanel(on: screen)
+      watchVisibility(of: screen)
+    case .giveUp:
+      HUDLog.fault("panel still not visible after the recovery ladder; giving up until the next mount")
+    }
+  }
+
+  /// Replaces the panel under the same hosting view. The content models are
+  /// held here, so a fresh window starts the window-server relationship over
+  /// without disturbing what any surface is drawing.
+  private func rebuildPanel() {
+    let acceptsMouse = panel.acceptsMouse
+    panel.orderOut(nil)
+    panel = HUDPanel(
+      contentRect: CGRect(origin: .zero, size: CGSize(width: 1, height: 1)),
+      contentView: hostingView
+    )
+    panel.acceptsMouse = acceptsMouse
   }
 
   private func evictDrop() {
