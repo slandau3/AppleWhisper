@@ -32,6 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // each feature's HUD controller only decides what its surface says.
     let stage = HUDStage(settings: settings)
     self.hudStage = stage
+    stage.onPanelVisibilityChange = { isVisible in
+      ParticleSessionBridge.shared.panelVisibilityChanged(isVisible)
+    }
     let hudController = DictationHUDController(stage: stage, settings: settings)
     let usageTracker = UsageTracker()
     let transcriptStore = TranscriptStore()

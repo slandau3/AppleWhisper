@@ -61,6 +61,10 @@ final class HUDStage {
   /// app-lifetime too, and tearing them down from a nonisolated `deinit`
   /// would race the main actor they were made on.
   private var wakeObservers: [any NSObjectProtocol] = []
+  /// True while the host panel is on screen. The particle render loop keys
+  /// off this instead of pausing per session: a loop that is already running
+  /// when the reveal starts cannot freeze at the reveal's first frame.
+  var onPanelVisibilityChange: ((Bool) -> Void)?
 
   init(settings: AppSettings) {
     self.settings = settings
@@ -187,6 +191,7 @@ final class HUDStage {
       try? await Task.sleep(for: Self.dismissDuration)
       guard !Task.isCancelled, let self, occupant == .none else { return }
       panel.orderOut(nil)
+      onPanelVisibilityChange?(false)
       // Only once it is off screen: clearing any of these earlier would show
       // through the retract.
       dictationContent.isDismissing = false
@@ -280,6 +285,7 @@ final class HUDStage {
     )
     lastMountedScreen = screen
     presentPanel(on: screen)
+    onPanelVisibilityChange?(true)
     beginVisibilityWatch(of: screen)
   }
 

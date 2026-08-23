@@ -22,6 +22,7 @@ struct Particle {
 struct ParticleCloudInfo {
   float2 center;     // normalized 0…1
   float progress;    // session ramp, 0…1
+  float mode;        // 0 = chase sweep origin, 1 = march left to right
 };
 
 // Cheap 2D hash → 0…1. Inline so there is no third-party RNG dependency.
@@ -43,7 +44,17 @@ kernel void drawParticles(
   float lifespan = particle.lifespan;
   float2 position = particle.position;
 
-  if (length(center - position) < 12.0 ||
+  if (info.mode > 0.5) {
+    // Post-processing march: every mote drifts right together with a gentle
+    // bob, wrapping at the edge — motion that reads as work in progress
+    // rather than as listening.
+    position.x += length(particle.velocity) * 1.5;
+    position.y += sin((position.x / max(width, 1.0)) * 6.28318 + float(id) * 0.7) * 0.6;
+    if (position.x > width) {
+      position.x -= width;
+    }
+    lifespan += 1.0;
+  } else if (length(center - position) < 12.0 ||
     (position.x == 0.0 && position.y == 0.0) ||
     lifespan > 100.0) {
     // Respawn somewhere new; the old position feeds the hash so a

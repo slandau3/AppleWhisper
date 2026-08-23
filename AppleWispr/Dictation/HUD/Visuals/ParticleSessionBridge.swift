@@ -46,11 +46,14 @@ final class ParticleSessionBridge {
     resumeRendering()
   }
 
-  /// Unpauses only — never draws synchronously. `MTKView.draw()` acquires a
-  /// drawable on the main thread, and that acquisition can block for many
-  /// milliseconds (documented spikes when the pool went cold), freezing the
-  /// whole reveal with it. Unpausing hands the next frame to the display
-  /// link instead: on screen within one vsync, main thread never blocks.
+  /// The render loop tracks panel visibility, not sessions: a loop that is
+  /// already running when the reveal starts cannot freeze at its first frame,
+  /// and an ordered-out panel costs nothing while it sleeps.
+  func panelVisibilityChanged(_ isVisible: Bool) {
+    guard let view else { return }
+    view.isPaused = !isVisible
+  }
+
   private func resumeRendering() {
     if let view, view.isPaused {
       view.isPaused = false

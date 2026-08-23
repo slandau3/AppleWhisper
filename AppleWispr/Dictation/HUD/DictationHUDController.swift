@@ -123,8 +123,16 @@ final class DictationHUDController {
     content.audioLevel = 0
   }
 
+  /// Flips the post-processing state on the shared content model. Lives here
+  /// because the model is the HUD's, not the dictation controller's; the
+  /// controller just says when.
+  func setPostProcessing(_ isActive: Bool) {
+    content.isPostProcessing = isActive
+  }
+
   func hide() {
     stage.cancelMessageDismiss()
+    setPostProcessing(false)
     if isListening {
       stage.sounds.playEnd(using: sessionSettings.sounds)
     }

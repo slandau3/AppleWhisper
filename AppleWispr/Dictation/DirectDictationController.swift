@@ -466,6 +466,10 @@ extension DirectDictationController {
     Task { [weak self] in
       guard let self else { return }
       do {
+        // The transcript is locked; everything from here is post-processing.
+        // The particle cloud switches to its marching animation so the wait
+        // reads as work, not as more listening.
+        hudController.setPostProcessing(true)
         let rawText = try await speechService.finish()
         let sessionDictionary = currentSessionSettings?.dictionary ?? UserDictionary()
         let appliesReplacements = currentSessionSettings?.appliesReplacements ?? true
@@ -588,6 +592,7 @@ extension DirectDictationController {
   ///
   /// - Parameter speakingDuration: The completed session's measured speech time.
   private func fail(message: String, wasCancelled: Bool) {
+    hudController.setPostProcessing(false)
     let effects = machine.reduce(.recognitionFailed(wasCancelled: wasCancelled))
     guard !effects.isEmpty else { return }
 

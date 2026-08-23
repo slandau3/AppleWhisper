@@ -25,6 +25,7 @@ struct HUDParticleCloudView: View {
     ParticleCloudSurface(
       isListening: content.showsVoiceVisual,
       isAudioAlive: content.isAudioAlive,
+      isPostProcessing: content.isPostProcessing,
       palette: settings.glowPalette,
       sessionEpoch: content.sessionEpoch,
       cornerRadius: cornerRadius,
@@ -41,6 +42,7 @@ struct HUDParticleCloudView: View {
 private struct ParticleCloudSurface: NSViewRepresentable {
   let isListening: Bool
   let isAudioAlive: Bool
+  let isPostProcessing: Bool
   let palette: HUDGlowPalette
   let sessionEpoch: Int
   let cornerRadius: CGFloat
@@ -82,6 +84,7 @@ private struct ParticleCloudSurface: NSViewRepresentable {
   private func push(to view: MTKView, coordinator: ParticleRenderer) {
     coordinator.isListening = isListening
     coordinator.isAudioAlive = isAudioAlive
+    coordinator.isPostProcessing = isPostProcessing
     coordinator.cornerRadius = cornerRadius
     coordinator.topFilletRadius = topFilletRadius
     coordinator.resetSweepIfNeeded(sessionEpoch)
@@ -111,12 +114,16 @@ final class ParticleRenderer: NSObject {
   struct CloudInfo {
     var center: SIMD2<Float>
     var progress: Float
+    /// 0 = chase the sweep origin (listening), 1 = march left to right
+    /// together (post-processing).
+    var mode: Float
   }
 
   nonisolated static let particleCount = 32
 
   var isListening = false
   var isAudioAlive = true
+  var isPostProcessing = false
   var cornerRadius: CGFloat = 0
   var topFilletRadius: CGFloat = 0
   private var appliedPalette = HUDGlowPalette.spectrum
@@ -243,16 +250,15 @@ extension ParticleRenderer: MTKViewDelegate {
     let now = Date.now
     let progress = currentProgress(at: now)
 
-    // Fully idle: present one last cleared frame, then stop the render loop.
-    // The next push() from SwiftUI unpauses synchronously with the state
-    // change, so resuming never waits behind a keyframe chain.
+    // Fully idle: present one cleared frame per tick and move on. Pausing is
+    // NOT decided here — the loop tracks panel visibility instead, so a new
+    // session never has to resume a sleeping loop mid-reveal.
     if progress <= 0, !isListening {
       if let clearEncoder = makeClearEncoder(commandBuffer: commandBuffer, drawable: drawable) {
         clearEncoder.endEncoding()
         commandBuffer.present(drawable)
         commandBuffer.commit()
       }
-      view.isPaused = true
       return
     }
 
@@ -296,7 +302,8 @@ extension ParticleRenderer: MTKViewDelegate {
         Float(target.x / max(size.width, 1)),
         Float(target.y / max(size.height, 1))
       ),
-      progress: currentProgress(at: now)
+      progress: currentProgress(at: now),
+      mode: isPostProcessing ? 1 : 0
     )
     encoder.setBuffer(pipeline.particleBuffer, offset: 0, index: 0)
     encoder.setBytes(&info, length: MemoryLayout<CloudInfo>.stride, index: 1)

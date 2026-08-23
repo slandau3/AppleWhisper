@@ -33,6 +33,10 @@ final class DictationHUDContent {
   /// on the change rather than on the listening state, so they never
   /// re-fire mid-session.
   var sessionEpoch = 0
+  /// Set when recognition finished and the transcript is in post-processing
+  /// (replacements, optional rewrite). The particle cloud switches to its
+  /// marching animation so the wait reads as work being done.
+  var isPostProcessing = false
   /// Set by the controller in the same runloop turn it starts the voice
   /// visual. Effects compute their entry ramps from this timestamp per frame
   /// instead of waiting for an animation primitive to schedule — the delay
